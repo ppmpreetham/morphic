@@ -1,5 +1,11 @@
-import tgpu, { d, std, type TgpuRoot } from 'typegpu'
-import type { AttributeBuffer, AttributeKind, DomainName, GeoState, SelectionDebugInfo } from './types'
+import tgpu, { d, std, type TgpuRoot } from "typegpu"
+import type {
+  AttributeBuffer,
+  AttributeKind,
+  DomainName,
+  GeoState,
+  SelectionDebugInfo,
+} from "./types"
 
 export interface GpuAttributeSnapshot {
   name: string
@@ -32,41 +38,42 @@ export const sceneUniformSchema = d.struct({
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-export const rotateVectorGpuFn = tgpu.fn([d.vec3f, d.vec4f], d.vec3f)((vector, quaternion) => {
+export const rotateVectorGpuFn = tgpu.fn(
+  [d.vec3f, d.vec4f],
+  d.vec3f,
+)((vector, quaternion) => {
   const q = quaternion as any
   const quaternionVector = d.vec3f(q.x, q.y, q.z)
   const doubledCross = std.cross(quaternionVector, vector) as any
-  return vector
-    .add(doubledCross.mul(q.w))
-    .add(std.cross(quaternionVector, doubledCross))
+  return vector.add(doubledCross.mul(q.w)).add(std.cross(quaternionVector, doubledCross))
 })
 
-export const quaternionInverseGpuFn = tgpu.fn([d.vec4f], d.vec4f)((quaternion) => {
+export const quaternionInverseGpuFn = tgpu.fn(
+  [d.vec4f],
+  d.vec4f,
+)((quaternion) => {
   const q = quaternion as any
-  return (
-  d.vec4f(
-    q.x.mul(-1),
-    q.y.mul(-1),
-    q.z.mul(-1),
-    q.w,
-  )
-  )
+  return d.vec4f(q.x.mul(-1), q.y.mul(-1), q.z.mul(-1), q.w)
 })
 
-export const quaternionMultiplyGpuFn = tgpu.fn([d.vec4f, d.vec4f], d.vec4f)((a, b) => {
+export const quaternionMultiplyGpuFn = tgpu.fn(
+  [d.vec4f, d.vec4f],
+  d.vec4f,
+)((a, b) => {
   const qa = a as any
   const qb = b as any
-  return (
-  d.vec4f(
+  return d.vec4f(
     qa.w.mul(qb.x).add(qa.x.mul(qb.w)).add(qa.y.mul(qb.z)).sub(qa.z.mul(qb.y)),
     qa.w.mul(qb.y).sub(qa.x.mul(qb.z)).add(qa.y.mul(qb.w)).add(qa.z.mul(qb.x)),
     qa.w.mul(qb.z).add(qa.x.mul(qb.y)).sub(qa.y.mul(qb.x)).add(qa.z.mul(qb.w)),
     qa.w.mul(qb.w).sub(qa.x.mul(qb.x)).sub(qa.y.mul(qb.y)).sub(qa.z.mul(qb.z)),
   )
-  )
 })
 
-export const smoothMinGpuFn = tgpu.fn([d.f32, d.f32, d.f32], d.f32)((a, b, k) => {
+export const smoothMinGpuFn = tgpu.fn(
+  [d.f32, d.f32, d.f32],
+  d.f32,
+)((a, b, k) => {
   const left = a as any
   const right = b as any
   const smoothing = k as any
@@ -119,33 +126,33 @@ function attributeSchema(attribute: AttributeBuffer) {
   const count = attribute.data.length / attribute.itemSize
 
   switch (attribute.kind) {
-    case 'float':
+    case "float":
       return {
         schema: d.arrayOf(d.f32, count),
         payload: attribute.data as Float32Array,
       }
-    case 'int':
+    case "int":
       return {
         schema: d.arrayOf(d.i32, count),
         payload: attribute.data as Int32Array,
       }
-    case 'bool':
+    case "bool":
       return {
         schema: d.arrayOf(d.u32, count),
         payload: attribute.data as Uint32Array,
       }
-    case 'vec2':
+    case "vec2":
       return {
         schema: d.arrayOf(d.vec2f, count),
         payload: attribute.data as Float32Array,
       }
-    case 'vec3':
-    case 'vec4':
+    case "vec3":
+    case "vec4":
       return {
         schema: d.arrayOf(d.vec4f, count),
         payload: makeVec4Buffer(attribute),
       }
-    case 'mat4':
+    case "mat4":
       return {
         schema: d.arrayOf(d.mat4x4f, count),
         payload: attribute.data as Float32Array,
@@ -154,7 +161,7 @@ function attributeSchema(attribute: AttributeBuffer) {
 }
 
 export async function initGpuRoot(preferredDevice?: GPUDevice) {
-  if (typeof navigator === 'undefined' || !('gpu' in navigator)) {
+  if (typeof navigator === "undefined" || !("gpu" in navigator)) {
     return null
   }
 
@@ -163,8 +170,7 @@ export async function initGpuRoot(preferredDevice?: GPUDevice) {
       return tgpu.initFromDevice({ device: preferredDevice })
     }
     return await tgpu.init()
-  }
-  catch {
+  } catch {
     return null
   }
 }

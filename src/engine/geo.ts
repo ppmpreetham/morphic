@@ -8,8 +8,8 @@ import {
   Quaternion,
   Uint32BufferAttribute,
   Vector3,
-} from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+} from "three"
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 import {
   DOMAIN_ORDER,
   type AttributeBuffer,
@@ -23,7 +23,7 @@ import {
   type Vec2,
   type Vec3,
   type Vec4,
-} from './types'
+} from "./types"
 
 type AttributeValue = boolean | number | Vec2 | Vec3 | Vec4
 
@@ -34,10 +34,10 @@ function createDomainStore(count = 0): DomainStore {
   }
 }
 
-export function createEmptyGeoState(label = 'Empty'): GeoState {
+export function createEmptyGeoState(label = "Empty"): GeoState {
   return {
     label,
-    kind: 'empty',
+    kind: "empty",
     domains: {
       point: createDomainStore(),
       edge: createDomainStore(),
@@ -47,6 +47,7 @@ export function createEmptyGeoState(label = 'Empty'): GeoState {
     },
     curves: [],
     references: [],
+    grids: {},
     metadata: {
       captured: [],
       sourceNodes: [],
@@ -58,11 +59,18 @@ export function cloneGeoState(state: GeoState): GeoState {
   const clone = createEmptyGeoState(state.label)
   clone.kind = state.kind
   clone.curves = state.curves?.map((spline) => ({ ...spline })) ?? []
-  clone.references = state.references.slice()
+  clone.references = state.references.map((reference) => ({
+    ...reference,
+    geometry: cloneGeoState(reference.geometry),
+  }))
+  clone.grids = Object.fromEntries(
+    Object.entries(state.grids ?? {}).map(([name, grid]) => [name, { ...grid }]),
+  )
   clone.metadata = {
     captured: state.metadata.captured.slice(),
     sourceNodes: state.metadata.sourceNodes.slice(),
     materialName: state.metadata.materialName,
+    name: state.metadata.name,
   }
 
   for (const domain of DOMAIN_ORDER) {
@@ -99,9 +107,9 @@ export function cloneGeoState(state: GeoState): GeoState {
 
 function createNumericArray(kind: AttributeKind, length: number): NumericArray {
   switch (kind) {
-    case 'int':
+    case "int":
       return new Int32Array(length)
-    case 'bool':
+    case "bool":
       return new Uint32Array(length)
     default:
       return new Float32Array(length)
@@ -110,17 +118,17 @@ function createNumericArray(kind: AttributeKind, length: number): NumericArray {
 
 export function attributeItemSize(kind: AttributeKind) {
   switch (kind) {
-    case 'float':
-    case 'int':
-    case 'bool':
+    case "float":
+    case "int":
+    case "bool":
       return 1
-    case 'vec2':
+    case "vec2":
       return 2
-    case 'vec3':
+    case "vec3":
       return 3
-    case 'vec4':
+    case "vec4":
       return 4
-    case 'mat4':
+    case "mat4":
       return 16
   }
 }
@@ -164,11 +172,11 @@ export function writeAttributeValue(
 ) {
   const offset = index * attribute.itemSize
   if (attribute.itemSize === 1) {
-    if (attribute.kind === 'bool') {
+    if (attribute.kind === "bool") {
       attribute.data[offset] = Number(Boolean(value))
       return
     }
-    attribute.data[offset] = typeof value === 'number' ? value : Number(Boolean(value))
+    attribute.data[offset] = typeof value === "number" ? value : Number(Boolean(value))
     return
   }
 
@@ -183,49 +191,47 @@ export function readAttributeValue(attribute: AttributeBuffer, index: number): A
 
   if (attribute.itemSize === 1) {
     const value = attribute.data[offset]
-    return attribute.kind === 'bool' ? value > 0.5 : value
+    return attribute.kind === "bool" ? value > 0.5 : value
   }
 
-  const values = Array.from(
-    attribute.data.slice(offset, offset + attribute.itemSize),
-  ) as Vec4
+  const values = Array.from(attribute.data.slice(offset, offset + attribute.itemSize)) as Vec4
 
-  if (attribute.kind === 'vec2') {
+  if (attribute.kind === "vec2") {
     return values.slice(0, 2) as Vec2
   }
-  if (attribute.kind === 'vec3') {
+  if (attribute.kind === "vec3") {
     return values.slice(0, 3) as Vec3
   }
   return values
 }
 
 function toScalarValue(value: AttributeValue) {
-  return typeof value === 'boolean' ? Number(value) : Number(value)
+  return typeof value === "boolean" ? Number(value) : Number(value)
 }
 
 function averageValues(values: AttributeValue[], kind: AttributeKind): AttributeValue {
   if (values.length === 0) {
-    if (kind === 'bool') {
+    if (kind === "bool") {
       return false
     }
-    if (kind === 'vec2') {
+    if (kind === "vec2") {
       return [0, 0]
     }
-    if (kind === 'vec3') {
+    if (kind === "vec3") {
       return [0, 0, 0]
     }
-    if (kind === 'vec4' || kind === 'mat4') {
+    if (kind === "vec4" || kind === "mat4") {
       return [0, 0, 0, 0]
     }
     return 0
   }
 
-  if (kind === 'float' || kind === 'int' || kind === 'bool') {
+  if (kind === "float" || kind === "int" || kind === "bool") {
     const total = values.reduce<number>((sum, value) => sum + toScalarValue(value), 0)
-    return kind === 'bool' ? total / values.length > 0.5 : total / values.length
+    return kind === "bool" ? total / values.length > 0.5 : total / values.length
   }
 
-  const itemSize = kind === 'vec2' ? 2 : kind === 'vec3' ? 3 : 4
+  const itemSize = kind === "vec2" ? 2 : kind === "vec3" ? 3 : 4
   const totals = new Array<number>(itemSize).fill(0)
   for (const value of values) {
     const vector = value as Vec4
@@ -308,11 +314,11 @@ export function sampleAttribute(
     return null
   }
 
-  if (sourceDomain === 'point' && targetDomain === 'corner') {
+  if (sourceDomain === "point" && targetDomain === "corner") {
     return readAttributeValue(attribute, topology.cornerPointIndices[targetIndex] ?? 0)
   }
 
-  if (sourceDomain === 'corner' && targetDomain === 'point') {
+  if (sourceDomain === "corner" && targetDomain === "point") {
     const corners = pointCorners(topology, targetIndex)
     return averageValues(
       corners.map((cornerIndex) => readAttributeValue(attribute, cornerIndex)),
@@ -320,7 +326,7 @@ export function sampleAttribute(
     )
   }
 
-  if (sourceDomain === 'point' && targetDomain === 'face') {
+  if (sourceDomain === "point" && targetDomain === "face") {
     const { start, end } = faceCornerRange(topology, targetIndex)
     const values: AttributeValue[] = []
     for (let cornerIndex = start; cornerIndex < end; cornerIndex += 1) {
@@ -330,7 +336,7 @@ export function sampleAttribute(
     return averageValues(values, attribute.kind)
   }
 
-  if (sourceDomain === 'face' && targetDomain === 'point') {
+  if (sourceDomain === "face" && targetDomain === "point") {
     const corners = pointCorners(topology, targetIndex)
     const values = corners.map((cornerIndex) =>
       readAttributeValue(attribute, cornerFaceIndex(topology, cornerIndex)),
@@ -338,11 +344,11 @@ export function sampleAttribute(
     return averageValues(values, attribute.kind)
   }
 
-  if (sourceDomain === 'face' && targetDomain === 'corner') {
+  if (sourceDomain === "face" && targetDomain === "corner") {
     return readAttributeValue(attribute, cornerFaceIndex(topology, targetIndex))
   }
 
-  if (sourceDomain === 'corner' && targetDomain === 'face') {
+  if (sourceDomain === "corner" && targetDomain === "face") {
     const { start, end } = faceCornerRange(topology, targetIndex)
     const values: AttributeValue[] = []
     for (let cornerIndex = start; cornerIndex < end; cornerIndex += 1) {
@@ -351,7 +357,7 @@ export function sampleAttribute(
     return averageValues(values, attribute.kind)
   }
 
-  if (sourceDomain === 'point' && targetDomain === 'edge') {
+  if (sourceDomain === "point" && targetDomain === "edge") {
     const [a, b] = edgePointRange(topology, targetIndex)
     return averageValues(
       [readAttributeValue(attribute, a), readAttributeValue(attribute, b)],
@@ -359,7 +365,7 @@ export function sampleAttribute(
     )
   }
 
-  if (sourceDomain === 'edge' && targetDomain === 'point') {
+  if (sourceDomain === "edge" && targetDomain === "point") {
     const values: AttributeValue[] = []
     for (let edgeIndex = 0; edgeIndex < state.domains.edge.count; edgeIndex += 1) {
       const [a, b] = edgePointRange(topology, edgeIndex)
@@ -429,40 +435,75 @@ function buildTriangleTopology(indices: Uint32Array, pointCount: number): Geomet
 export function fromThreeGeometry(label: string, geometry: BufferGeometry): GeoState {
   const state = createEmptyGeoState(label)
   const working = geometry.clone()
-  const positions = working.getAttribute('position')
+  const rawPositions = working.getAttribute("position")
 
-  if (!positions) {
+  if (!rawPositions) {
     return state
   }
 
-  const indexArray = working.index
-    ? new Uint32Array(working.index.array as ArrayLike<number>)
-    : Uint32Array.from({ length: positions.count }, (_, index) => index)
+  // Blender meshes share points between faces; three.js primitives emit one
+  // vertex per corner. Weld identical positions so domain counts match Blender.
+  const weldMap: number[] = []
+  const weldedIndexToOriginal: number[] = []
+  const seen = new Map<string, number>()
+  const positionKey = (index: number) =>
+    `${rawPositions.getX(index).toFixed(5)},${rawPositions.getY(index).toFixed(5)},${rawPositions.getZ(index).toFixed(5)}`
 
-  state.kind = working.index ? 'mesh' : 'points'
-  state.topology = buildTriangleTopology(indexArray, positions.count)
+  const originalCount = rawPositions.count
+  for (let index = 0; index < originalCount; index += 1) {
+    const key = positionKey(index)
+    const existing = seen.get(key)
+    if (existing === undefined) {
+      seen.set(key, weldedIndexToOriginal.length)
+      weldMap.push(weldedIndexToOriginal.length)
+      weldedIndexToOriginal.push(index)
+    } else {
+      weldMap.push(existing)
+    }
+  }
 
-  state.domains.point.count = positions.count
+  const indexArray = (
+    working.index
+      ? Array.from(working.index.array as ArrayLike<number>)
+      : Array.from({ length: originalCount }, (_, index) => index)
+  ).map((originalIndex) => weldMap[originalIndex])
+
+  state.kind = working.index ? "mesh" : "points"
+  state.topology = buildTriangleTopology(
+    Uint32Array.from(indexArray),
+    weldedIndexToOriginal.length,
+  )
+
+  state.domains.point.count = weldedIndexToOriginal.length
   state.domains.face.count = Math.floor(indexArray.length / 3)
   state.domains.corner.count = indexArray.length
   state.domains.edge.count = state.topology.edgePointIndices.length / 2
 
-  const positionAttribute = ensureAttribute(state, 'point', 'position', 'vec3')
-  positionAttribute.data.set(positions.array as Float32Array)
+  const positionAttribute = ensureAttribute(state, "point", "position", "vec3")
+  weldedIndexToOriginal.forEach((originalIndex, weldedIndex) => {
+    positionAttribute.data[weldedIndex * 3] = Number(rawPositions.getX(originalIndex))
+    positionAttribute.data[weldedIndex * 3 + 1] = Number(rawPositions.getY(originalIndex))
+    positionAttribute.data[weldedIndex * 3 + 2] = Number(rawPositions.getZ(originalIndex))
+  })
 
-  const normal = working.getAttribute('normal')
+  const normal = working.getAttribute("normal")
   if (normal) {
-    const normalAttribute = ensureAttribute(state, 'point', 'normal', 'vec3')
-    normalAttribute.data.set(normal.array as Float32Array)
+    // Keep the first-seen corner normal per welded point (approximation of area blend).
+    const normalAttribute = ensureAttribute(state, "point", "normal", "vec3")
+    weldedIndexToOriginal.forEach((originalIndex, weldedIndex) => {
+      normalAttribute.data[weldedIndex * 3] = Number(normal.getX(originalIndex))
+      normalAttribute.data[weldedIndex * 3 + 1] = Number(normal.getY(originalIndex))
+      normalAttribute.data[weldedIndex * 3 + 2] = Number(normal.getZ(originalIndex))
+    })
   }
 
-  const radiusAttribute = ensureAttribute(state, 'point', 'radius', 'float')
+  const radiusAttribute = ensureAttribute(state, "point", "radius", "float")
   radiusAttribute.data.fill(0.1)
 
-  const cornerPointAttribute = ensureAttribute(state, 'corner', 'point_index', 'int')
-  cornerPointAttribute.data.set(indexArray)
+  const cornerPointAttribute = ensureAttribute(state, "corner", "point_index", "int")
+  cornerPointAttribute.data.set(Uint32Array.from(indexArray))
 
-  const cornerFaceAttribute = ensureAttribute(state, 'corner', 'face_index', 'int')
+  const cornerFaceAttribute = ensureAttribute(state, "corner", "face_index", "int")
   for (let faceIndex = 0; faceIndex < state.domains.face.count; faceIndex += 1) {
     const baseIndex = faceIndex * 3
     cornerFaceAttribute.data[baseIndex] = faceIndex
@@ -482,10 +523,10 @@ export function createPointsGeometry(
   radii: Float32Array,
 ): GeoState {
   const state = createEmptyGeoState(label)
-  state.kind = 'points'
+  state.kind = "points"
   state.domains.point.count = pointCount
-  ensureAttribute(state, 'point', 'position', 'vec3').data.set(positions)
-  ensureAttribute(state, 'point', 'radius', 'float').data.set(radii)
+  ensureAttribute(state, "point", "position", "vec3").data.set(positions)
+  ensureAttribute(state, "point", "radius", "float").data.set(radii)
   state.metadata.sourceNodes.push(label)
   return state
 }
@@ -497,11 +538,60 @@ export function createInstanceGeometry(
   references: InstanceReference[],
 ): GeoState {
   const state = createEmptyGeoState(label)
-  state.kind = 'instances'
+  state.kind = "instances"
   state.references = references
   state.domains.instance.count = referenceIndices.length
-  ensureAttribute(state, 'instance', 'transform', 'mat4').data.set(transforms)
-  ensureAttribute(state, 'instance', 'reference_index', 'int').data.set(referenceIndices)
+  ensureAttribute(state, "instance", "transform", "mat4").data.set(transforms)
+  ensureAttribute(state, "instance", "reference_index", "int").data.set(referenceIndices)
+  state.metadata.sourceNodes.push(label)
+  return state
+}
+
+export function createMeshGeometry(
+  label: string,
+  positions: Float32Array,
+  faceIndices = new Uint32Array(0),
+  edgePointIndices?: Uint32Array,
+) {
+  const state = createEmptyGeoState(label)
+  state.kind = "mesh"
+  state.domains.point.count = Math.floor(positions.length / 3)
+  state.domains.face.count = Math.floor(faceIndices.length / 3)
+  state.domains.corner.count = faceIndices.length
+
+  ensureAttribute(state, "point", "position", "vec3").data.set(positions)
+  ensureAttribute(state, "point", "radius", "float").data.fill(0.1)
+
+  if (faceIndices.length > 0) {
+    state.topology = buildTriangleTopology(faceIndices, state.domains.point.count)
+    if (edgePointIndices) {
+      state.topology.edgePointIndices = new Uint32Array(edgePointIndices)
+    }
+  } else {
+    const safeEdges = edgePointIndices ?? new Uint32Array(0)
+    state.topology = {
+      indices: new Uint32Array(0),
+      faceOffsets: new Uint32Array(0),
+      cornerPointIndices: new Uint32Array(0),
+      edgePointIndices: new Uint32Array(safeEdges),
+    }
+  }
+
+  state.domains.edge.count = state.topology.edgePointIndices.length / 2
+
+  if (faceIndices.length > 0) {
+    const cornerPointAttribute = ensureAttribute(state, "corner", "point_index", "int")
+    cornerPointAttribute.data.set(faceIndices)
+
+    const cornerFaceAttribute = ensureAttribute(state, "corner", "face_index", "int")
+    for (let faceIndex = 0; faceIndex < state.domains.face.count; faceIndex += 1) {
+      const baseIndex = faceIndex * 3
+      cornerFaceAttribute.data[baseIndex] = faceIndex
+      cornerFaceAttribute.data[baseIndex + 1] = faceIndex
+      cornerFaceAttribute.data[baseIndex + 2] = faceIndex
+    }
+  }
+
   state.metadata.sourceNodes.push(label)
   return state
 }
@@ -511,18 +601,18 @@ export function createCurveGeometry(
   splines: Array<{ points: Vec3[]; cyclic?: boolean }>,
 ) {
   const state = createEmptyGeoState(label)
-  state.kind = 'curve'
+  state.kind = "curve"
   state.curves = []
 
   const positions = splines.flatMap((spline) => spline.points)
   state.domains.point.count = positions.length
 
-  const positionAttribute = ensureAttribute(state, 'point', 'position', 'vec3')
+  const positionAttribute = ensureAttribute(state, "point", "position", "vec3")
   positions.forEach((point, index) => {
     writeAttributeValue(positionAttribute, index, point)
   })
 
-  const radiusAttribute = ensureAttribute(state, 'point', 'radius', 'float')
+  const radiusAttribute = ensureAttribute(state, "point", "radius", "float")
   radiusAttribute.data.fill(0.05)
 
   let pointOffset = 0
@@ -599,13 +689,17 @@ export function curvePointTangent(state: GeoState, pointIndex: number): Vec3 {
     count <= 1
       ? pointIndex
       : localIndex === 0
-        ? (spline?.cyclic ? start + count - 1 : pointIndex)
+        ? spline?.cyclic
+          ? start + count - 1
+          : pointIndex
         : pointIndex - 1
   const nextIndex =
     count <= 1
       ? pointIndex
       : localIndex === count - 1
-        ? (spline?.cyclic ? start : pointIndex)
+        ? spline?.cyclic
+          ? start
+          : pointIndex
         : pointIndex + 1
 
   const previous = readAttributeValue(positions, prevIndex) as Vec3
@@ -622,7 +716,7 @@ export function curvePointTangent(state: GeoState, pointIndex: number): Vec3 {
 export function curvePointHandle(
   state: GeoState,
   pointIndex: number,
-  side: 'left' | 'right',
+  side: "left" | "right",
   relative = false,
 ): Vec3 {
   const positions = state.domains.point.attributes.position
@@ -631,8 +725,8 @@ export function curvePointHandle(
   }
 
   const position = readAttributeValue(positions, pointIndex) as Vec3
-  const attributeName = side === 'left' ? 'handle_left' : 'handle_right'
-  const storedHandle = readNamedAttribute(state, 'point', attributeName, pointIndex)
+  const attributeName = side === "left" ? "handle_left" : "handle_right"
+  const storedHandle = readNamedAttribute(state, "point", attributeName, pointIndex)
   if (Array.isArray(storedHandle)) {
     const handle = storedHandle.slice(0, 3) as Vec3
     return relative
@@ -647,13 +741,17 @@ export function curvePointHandle(
     info.count <= 1
       ? pointIndex
       : info.localIndex === 0
-        ? (spline?.cyclic ? spline.start + info.count - 1 : pointIndex)
+        ? spline?.cyclic
+          ? spline.start + info.count - 1
+          : pointIndex
         : pointIndex - 1
   const nextIndex =
     info.count <= 1
       ? pointIndex
       : info.localIndex === info.count - 1
-        ? (spline?.cyclic ? spline.start : pointIndex)
+        ? spline?.cyclic
+          ? spline.start
+          : pointIndex
         : pointIndex + 1
   const prev = readAttributeValue(positions, prevIndex) as Vec3
   const next = readAttributeValue(positions, nextIndex) as Vec3
@@ -668,7 +766,7 @@ export function curvePointHandle(
     next[2] - position[2],
   ).length()
   const handleLength = Math.max(prevDistance, nextDistance, 0.0001) / 3
-  const direction = side === 'left' ? -1 : 1
+  const direction = side === "left" ? -1 : 1
   const handle: Vec3 = [
     position[0] + tangent[0] * handleLength * direction,
     position[1] + tangent[1] * handleLength * direction,
@@ -680,8 +778,8 @@ export function curvePointHandle(
 }
 
 export function curvePointResolution(state: GeoState, pointIndex: number) {
-  const sampled = readNamedAttribute(state, 'point', 'resolution', pointIndex)
-  if (typeof sampled === 'number') {
+  const sampled = readNamedAttribute(state, "point", "resolution", pointIndex)
+  if (typeof sampled === "number") {
     return Math.max(1, Math.round(sampled))
   }
   return 12
@@ -693,14 +791,38 @@ export function curvePointCyclic(state: GeoState, pointIndex: number) {
   if (!spline) {
     return false
   }
-  const sampled = readNamedAttribute(state, 'point', 'cyclic', pointIndex)
-  if (typeof sampled === 'boolean') {
+  const sampled = readNamedAttribute(state, "point", "cyclic", pointIndex)
+  if (typeof sampled === "boolean") {
     return sampled
   }
-  if (typeof sampled === 'number') {
+  if (typeof sampled === "number") {
     return sampled > 0.5
   }
   return spline.cyclic
+}
+
+export function meshCornerOffsetInFace(state: GeoState, cornerIndex: number, offset: number) {
+  if (!state.topology) {
+    return 0
+  }
+
+  for (let faceIndex = 0; faceIndex < state.topology.faceOffsets.length; faceIndex += 1) {
+    const start = state.topology.faceOffsets[faceIndex] ?? 0
+    const end =
+      faceIndex + 1 < state.topology.faceOffsets.length
+        ? state.topology.faceOffsets[faceIndex + 1]
+        : state.topology.cornerPointIndices.length
+    if (cornerIndex < start || cornerIndex >= end) {
+      continue
+    }
+
+    const faceSize = Math.max(1, end - start)
+    const localCorner = cornerIndex - start
+    const wrapped = (((localCorner + Math.trunc(offset)) % faceSize) + faceSize) % faceSize
+    return start + wrapped
+  }
+
+  return 0
 }
 
 export function meshFacePointIndices(state: GeoState, faceIndex: number) {
@@ -729,26 +851,14 @@ export function meshFaceNormal(state: GeoState, faceIndex: number): Vec3 {
   const a = readAttributeValue(positions, points[0]) as Vec3
   const b = readAttributeValue(positions, points[1]) as Vec3
   const c = readAttributeValue(positions, points[2]) as Vec3
-  const normal = new Vector3(
-    b[0] - a[0],
-    b[1] - a[1],
-    b[2] - a[2],
-  ).cross(
-    new Vector3(
-      c[0] - a[0],
-      c[1] - a[1],
-      c[2] - a[2],
-    ),
-  ).normalize()
+  const normal = new Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2])
+    .cross(new Vector3(c[0] - a[0], c[1] - a[1], c[2] - a[2]))
+    .normalize()
 
   return [normal.x || 0, normal.y || 1, normal.z || 0]
 }
 
-export function meshFaceIsPlanar(
-  state: GeoState,
-  faceIndex: number,
-  threshold: number,
-) {
+export function meshFaceIsPlanar(state: GeoState, faceIndex: number, threshold: number) {
   const positions = state.domains.point.attributes.position
   if (!positions) {
     return false
@@ -765,10 +875,7 @@ export function meshFaceIsPlanar(
 
   for (const pointIndex of points) {
     const position = readAttributeValue(positions, pointIndex) as Vec3
-    const dot =
-      normal[0] * position[0] +
-      normal[1] * position[1] +
-      normal[2] * position[2]
+    const dot = normal[0] * position[0] + normal[1] * position[1] + normal[2] * position[2]
     min = Math.min(min, dot)
     max = Math.max(max, dot)
   }
@@ -841,11 +948,11 @@ export function meshEdgeIsSmooth(state: GeoState, edgeIndex: number) {
 }
 
 function toCustomBufferAttribute(attribute: AttributeBuffer): BufferAttribute | null {
-  if (attribute.kind === 'mat4') {
+  if (attribute.kind === "mat4") {
     return null
   }
 
-  if (attribute.kind === 'int' || attribute.kind === 'bool') {
+  if (attribute.kind === "int" || attribute.kind === "bool") {
     const normalized = Float32Array.from(attribute.data, (value) => Number(value))
     return new Float32BufferAttribute(normalized, attribute.itemSize)
   }
@@ -854,11 +961,11 @@ function toCustomBufferAttribute(attribute: AttributeBuffer): BufferAttribute | 
 }
 
 export function toThreeGeometry(state: GeoState): BufferGeometry {
-  if (state.kind === 'empty') {
+  if (state.kind === "empty") {
     return new BufferGeometry()
   }
 
-  if (state.kind === 'instances') {
+  if (state.kind === "instances") {
     return toThreeGeometry(realizeInstances(state))
   }
 
@@ -866,15 +973,15 @@ export function toThreeGeometry(state: GeoState): BufferGeometry {
   const positions = state.domains.point.attributes.position
 
   if (positions) {
-    geometry.setAttribute('position', new Float32BufferAttribute(positions.data as Float32Array, 3))
+    geometry.setAttribute("position", new Float32BufferAttribute(positions.data as Float32Array, 3))
   }
 
   const normals = state.domains.point.attributes.normal
   if (normals) {
-    geometry.setAttribute('normal', new Float32BufferAttribute(normals.data as Float32Array, 3))
+    geometry.setAttribute("normal", new Float32BufferAttribute(normals.data as Float32Array, 3))
   }
 
-  if (state.kind === 'curve') {
+  if (state.kind === "curve") {
     const indices: number[] = []
     for (const spline of state.curves ?? []) {
       for (let index = 0; index < Math.max(0, spline.count - 1); index += 1) {
@@ -887,13 +994,12 @@ export function toThreeGeometry(state: GeoState): BufferGeometry {
     if (indices.length > 0) {
       geometry.setIndex(indices)
     }
-  }
-  else if (state.topology?.indices.length) {
+  } else if (state.topology?.indices.length) {
     geometry.setIndex(new Uint32BufferAttribute(state.topology.indices, 1))
   }
 
   for (const [name, attribute] of Object.entries(state.domains.point.attributes)) {
-    if (name === 'position' || name === 'normal') {
+    if (name === "position" || name === "normal") {
       continue
     }
     const customAttribute = toCustomBufferAttribute(attribute)
@@ -902,7 +1008,7 @@ export function toThreeGeometry(state: GeoState): BufferGeometry {
     }
   }
 
-  if (!normals && state.kind === 'mesh') {
+  if (!normals && state.kind === "mesh") {
     geometry.computeVertexNormals()
   }
 
@@ -912,15 +1018,11 @@ export function toThreeGeometry(state: GeoState): BufferGeometry {
   return geometry
 }
 
-export function composeTransformMatrix(
-  translation: Vec3,
-  rotationEuler: Vec3,
-  scale: Vec3,
-) {
+export function composeTransformMatrix(translation: Vec3, rotationEuler: Vec3, scale: Vec3) {
   const matrix = new Matrix4()
   matrix.compose(
     new Vector3(...translation),
-    new Quaternion().setFromEuler(new Euler(...rotationEuler, 'XYZ')),
+    new Quaternion().setFromEuler(new Euler(...rotationEuler, "XYZ")),
     new Vector3(...scale),
   )
   return matrix
@@ -933,7 +1035,7 @@ function matrixFromAttribute(attribute: AttributeBuffer, index: number) {
 }
 
 export function realizeInstances(state: GeoState): GeoState {
-  if (state.kind !== 'instances') {
+  if (state.kind !== "instances") {
     return cloneGeoState(state)
   }
 
@@ -967,7 +1069,7 @@ export function realizeInstances(state: GeoState): GeoState {
 export function mergeStates(label: string, states: GeoState[]) {
   const geometries = states
     .map((state) => toThreeGeometry(state))
-    .filter((geometry) => geometry.getAttribute('position') !== undefined)
+    .filter((geometry) => geometry.getAttribute("position") !== undefined)
 
   if (geometries.length === 0) {
     return createEmptyGeoState(label)
@@ -979,4 +1081,24 @@ export function mergeStates(label: string, states: GeoState[]) {
 
 export function createCubeGeometry(label: string, size: Vec3) {
   return fromThreeGeometry(label, new BoxGeometry(size[0], size[1], size[2], 1, 1, 1))
+}
+
+export function createInstanceShell(label: string, parts: GeoState[]): GeoState {
+  const result = createEmptyGeoState(label)
+  result.kind = "instances"
+  result.references = parts.map((part, index) => ({ key: `${label}:${index}`, geometry: part }))
+  const count = parts.length
+  result.domains.instance.count = count
+  const transforms = new Float32Array(count * 16)
+  const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+  for (let index = 0; index < count; index += 1) {
+    transforms.set(identity, index * 16)
+  }
+  ensureAttribute(result, "instance", "transform", "mat4").data.set(transforms)
+  const referenceIndices = new Uint32Array(count)
+  referenceIndices.forEach((_, index) => {
+    referenceIndices[index] = index
+  })
+  ensureAttribute(result, "instance", "reference_index", "int").data.set(referenceIndices)
+  return result
 }

@@ -1,4 +1,6 @@
 # Logs
+blender/
+threegn/
 logs
 *.log
 npm-debug.log*

@@ -1,4 +1,4 @@
-import type { Vec3 } from './types'
+import type { Vec3 } from "./types"
 
 const TAU = Math.PI * 2
 
@@ -11,7 +11,7 @@ export function wrap(value: number, min: number, max: number) {
   if (range === 0) {
     return min
   }
-  return (((value - min) % range) + range) % range + min
+  return ((((value - min) % range) + range) % range) + min
 }
 
 export function pingPong(value: number, scale: number) {
@@ -26,10 +26,7 @@ export function fract(value: number) {
   return value - Math.floor(value)
 }
 
-export const scalarMathOperations: Record<
-  string,
-  (a: number, b: number, c: number) => number
-> = {
+export const scalarMathOperations: Record<string, (a: number, b: number, c: number) => number> = {
   ADD: (a, b) => a + b,
   SUBTRACT: (a, b) => a - b,
   MULTIPLY: (a, b) => a * b,
@@ -99,11 +96,7 @@ export function mulVec3(a: Vec3, b: Vec3): Vec3 {
 }
 
 export function divVec3(a: Vec3, b: Vec3): Vec3 {
-  return [
-    b[0] === 0 ? 0 : a[0] / b[0],
-    b[1] === 0 ? 0 : a[1] / b[1],
-    b[2] === 0 ? 0 : a[2] / b[2],
-  ]
+  return [b[0] === 0 ? 0 : a[0] / b[0], b[1] === 0 ? 0 : a[1] / b[1], b[2] === 0 ? 0 : a[2] / b[2]]
 }
 
 export function scaleVec3(a: Vec3, scale: number): Vec3 {
@@ -115,11 +108,7 @@ export function dotVec3(a: Vec3, b: Vec3) {
 }
 
 export function crossVec3(a: Vec3, b: Vec3): Vec3 {
-  return [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ]
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 }
 
 export function lengthVec3(a: Vec3) {

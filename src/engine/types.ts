@@ -1,40 +1,27 @@
-export type DomainName = 'point' | 'edge' | 'face' | 'corner' | 'instance'
+export type DomainName = "point" | "edge" | "face" | "corner" | "instance"
 
-export const DOMAIN_ORDER: DomainName[] = [
-  'point',
-  'edge',
-  'face',
-  'corner',
-  'instance',
-]
+export const DOMAIN_ORDER: DomainName[] = ["point", "edge", "face", "corner", "instance"]
 
 export type SocketType =
-  | 'BOOLEAN'
-  | 'CUSTOM'
-  | 'GEOMETRY'
-  | 'INT'
-  | 'MATRIX'
-  | 'MATERIAL'
-  | 'MENU'
-  | 'OBJECT'
-  | 'RGBA'
-  | 'ROTATION'
-  | 'STRING'
-  | 'VALUE'
-  | 'VECTOR'
+  | "BOOLEAN"
+  | "CUSTOM"
+  | "GEOMETRY"
+  | "INT"
+  | "MATRIX"
+  | "MATERIAL"
+  | "MENU"
+  | "OBJECT"
+  | "RGBA"
+  | "ROTATION"
+  | "STRING"
+  | "VALUE"
+  | "VECTOR"
 
 export type Vec2 = [number, number]
 export type Vec3 = [number, number, number]
 export type Vec4 = [number, number, number, number]
 
-export type AttributeKind =
-  | 'float'
-  | 'int'
-  | 'bool'
-  | 'vec2'
-  | 'vec3'
-  | 'vec4'
-  | 'mat4'
+export type AttributeKind = "float" | "int" | "bool" | "vec2" | "vec3" | "vec4" | "mat4"
 
 export type NumericArray = Float32Array | Int32Array | Uint32Array
 
@@ -70,6 +57,8 @@ export interface BlenderNode {
   fill_type?: string
   input_type?: string
   distribute_method?: string
+  count_mode?: string
+  clamp?: boolean
   custom1?: number
   custom2?: number
   keep_last_segment?: boolean
@@ -110,15 +99,17 @@ export interface CurveSpline {
 
 export interface GeoState {
   label: string
-  kind: 'mesh' | 'points' | 'instances' | 'curve' | 'empty'
+  kind: "mesh" | "points" | "instances" | "curve" | "empty"
   domains: Record<DomainName, DomainStore>
   topology?: GeometryTopology
   curves?: CurveSpline[]
   references: InstanceReference[]
+  grids?: Record<string, GridValue>
   metadata: {
     captured: string[]
     sourceNodes: string[]
     materialName?: string
+    name?: string
   }
 }
 
@@ -136,7 +127,7 @@ export interface SelectionDebugInfo {
 }
 
 export interface SdfGridValue {
-  kind: 'sdf_grid'
+  kind: "sdf_grid"
   label: string
   bounds: {
     min: Vec3
@@ -146,4 +137,21 @@ export interface SdfGridValue {
   bandWidth: number
   resolution: number
   sample: (position: Vec3) => number
+}
+
+export interface GridValue {
+  kind: "grid"
+  label: string
+  gridName?: string
+  origin: Vec3
+  voxelSize: number
+  dims: [number, number, number]
+  data: Float32Array
+  background: number
+  transform: number[]
+  sampleAt(x: number, y: number, z: number): number
+}
+
+export function createGridValue(params: Omit<GridValue, "kind">): GridValue {
+  return { kind: "grid", ...params }
 }

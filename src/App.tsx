@@ -7,31 +7,48 @@ import {
   useMemo,
   useRef,
   useState,
-} from 'react'
-import { PlaneGeometry } from 'three'
-import { EngineCanvas, type EngineCanvasRuntimeInputs } from './components/EngineCanvas'
-import { fromThreeGeometry } from './engine/geo'
-import { executeNodeTree } from './engine/graph'
-import { initGpuRoot, uploadGeoStateToGpu, type GpuUploadSnapshot } from './engine/gpu'
-import { scalarMathOperations } from './engine/math'
-import { sampleNodeTree } from './engine/sampleGraph'
-import { DOMAIN_ORDER, type BlenderNodeTree, type GeoState } from './engine/types'
-import './App.css'
+} from "react"
+import { PlaneGeometry } from "three"
+import { EngineCanvas, type EngineCanvasRuntimeInputs } from "./components/EngineCanvas"
+import { fromThreeGeometry } from "./engine/geo"
+import { executeNodeTree } from "./engine/graph"
+import { initGpuRoot, uploadGeoStateToGpu, type GpuUploadSnapshot } from "./engine/gpu"
+import { scalarMathOperations } from "./engine/math"
+import { sampleNodeTree } from "./engine/sampleGraph"
+import { DOMAIN_ORDER, type BlenderNodeTree, type GeoState } from "./engine/types"
+import "./App.css"
 
 type GpuPanelState =
-  | { status: 'loading' }
-  | { status: 'ready'; snapshot: GpuUploadSnapshot }
-  | { status: 'error'; message: string }
-  | { status: 'unsupported'; message: string }
+  | { status: "loading" }
+  | { status: "ready"; snapshot: GpuUploadSnapshot }
+  | { status: "error"; message: string }
+  | { status: "unsupported"; message: string }
 
 interface ImportedNodeTree extends BlenderNodeTree {
   bl_idname?: string
 }
 
+const liveInputNodeTypes = new Set([
+  "ACTIVE_CAMERA",
+  "INPUT_ACTIVE_CAMERA",
+  "INPUT_IS_VIEWPORT",
+  "INPUT_SCENE_TIME",
+  "INPUT_SELF_OBJECT",
+  "IS_VIEWPORT",
+  "MOUSE_POSITION",
+  "MOUSE_RAYCAST",
+  "OBJECT_INFO",
+  "SCENE_TIME",
+  "SELF_OBJECT",
+  "TOOL_MOUSE_POSITION",
+  "VIEWPORT_TRANSFORM",
+  "VIEWPORT_TRANFORM",
+])
+
 const defaultDocumentTrees: ImportedNodeTree[] = [
   {
     ...sampleNodeTree,
-    bl_idname: 'GeometryNodeTree',
+    bl_idname: "GeometryNodeTree",
   },
 ]
 
@@ -56,23 +73,23 @@ function countAttributes(geometry: GeoState) {
 function isImportedNodeTree(value: unknown): value is ImportedNodeTree {
   return Boolean(
     value &&
-      typeof value === 'object' &&
-      typeof (value as ImportedNodeTree).name === 'string' &&
-      Array.isArray((value as ImportedNodeTree).nodes),
+    typeof value === "object" &&
+    typeof (value as ImportedNodeTree).name === "string" &&
+    Array.isArray((value as ImportedNodeTree).nodes),
   )
 }
 
-function looksLikeRawNodeArray(value: unknown): value is BlenderNodeTree['nodes'] {
+function looksLikeRawNodeArray(value: unknown): value is BlenderNodeTree["nodes"] {
   return Boolean(
     Array.isArray(value) &&
-      value.every(
-        (entry) =>
-          entry &&
-          typeof entry === 'object' &&
-          typeof (entry as { type?: unknown }).type === 'string' &&
-          Array.isArray((entry as { inputs?: unknown[] }).inputs) &&
-          Array.isArray((entry as { outputs?: unknown[] }).outputs),
-      ),
+    value.every(
+      (entry) =>
+        entry &&
+        typeof entry === "object" &&
+        typeof (entry as { type?: unknown }).type === "string" &&
+        Array.isArray((entry as { inputs?: unknown[] }).inputs) &&
+        Array.isArray((entry as { outputs?: unknown[] }).outputs),
+    ),
   )
 }
 
@@ -88,8 +105,8 @@ function normalizeImportedTrees(value: unknown): ImportedNodeTree[] {
     if (looksLikeRawNodeArray(value)) {
       return [
         {
-          name: 'Imported Node Tree',
-          bl_idname: 'GeometryNodeTree',
+          name: "Imported Node Tree",
+          bl_idname: "GeometryNodeTree",
           nodes: value,
         },
       ]
@@ -98,23 +115,48 @@ function normalizeImportedTrees(value: unknown): ImportedNodeTree[] {
 
   if (
     value &&
-    typeof value === 'object' &&
+    typeof value === "object" &&
     Array.isArray((value as { node_groups?: unknown[] }).node_groups)
   ) {
     return normalizeImportedTrees((value as { node_groups: unknown[] }).node_groups)
   }
 
   throw new Error(
-    'Expected a node-tree object, an array of node trees, or a raw exported nodes array.',
+    "Expected a node-tree object, an array of node trees, or a raw exported nodes array.",
   )
 }
 
+function treeUsesLiveInputs(
+  tree: BlenderNodeTree,
+  treeRegistry: Map<string, BlenderNodeTree>,
+  visited = new Set<string>(),
+): boolean {
+  if (visited.has(tree.name)) {
+    return false
+  }
+  visited.add(tree.name)
+
+  return tree.nodes.some((node) => {
+    if (liveInputNodeTypes.has(node.type)) {
+      return true
+    }
+    if (node.type !== "GROUP") {
+      return false
+    }
+    const childTree =
+      (node.node_tree ? treeRegistry.get(node.node_tree) : null) ??
+      treeRegistry.get(node.name) ??
+      (node.label ? treeRegistry.get(node.label) : undefined)
+    return childTree ? treeUsesLiveInputs(childTree, treeRegistry, visited) : false
+  })
+}
+
 function App() {
-  const [gpuState, setGpuState] = useState<GpuPanelState>({ status: 'loading' })
+  const [gpuState, setGpuState] = useState<GpuPanelState>({ status: "loading" })
   const [graphText, setGraphText] = useState(defaultGraphText)
-  const [documentLabel, setDocumentLabel] = useState('sample-node-tree.json')
+  const [documentLabel, setDocumentLabel] = useState("sample-node-tree.json")
   const [parsedTrees, setParsedTrees] = useState<ImportedNodeTree[]>(defaultDocumentTrees)
-  const [selectedTreeName, setSelectedTreeName] = useState(defaultDocumentTrees[0]?.name ?? '')
+  const [selectedTreeName, setSelectedTreeName] = useState(defaultDocumentTrees[0]?.name ?? "")
   const [parseError, setParseError] = useState<string | null>(null)
   const [runtimeInputs, setRuntimeInputs] = useState<EngineCanvasRuntimeInputs>({
     timeSeconds: 0,
@@ -142,14 +184,20 @@ function App() {
     },
   })
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const gpuRootPromiseRef = useRef<ReturnType<typeof initGpuRoot> | null>(null)
   const deferredGraphText = useDeferredValue(graphText)
 
   const defaultGeometryInput = useMemo(() => {
-    const plane = new PlaneGeometry(6, 6, 96, 96).rotateX(-Math.PI / 2)
-    const input = fromThreeGeometry('Group Input Preview', plane)
+    const plane = new PlaneGeometry(6, 6, 48, 48).rotateX(-Math.PI / 2)
+    const input = fromThreeGeometry("Group Input Preview", plane)
     plane.dispose()
     return input
   }, [])
+
+  const treeRegistry = useMemo(
+    () => new Map(parsedTrees.map((tree) => [tree.name, tree])),
+    [parsedTrees],
+  )
 
   const activeTree = useMemo(
     () =>
@@ -159,23 +207,45 @@ function App() {
     [parsedTrees, selectedTreeName],
   )
 
+  const usesLivePreview = useMemo(
+    () => treeUsesLiveInputs(activeTree, treeRegistry),
+    [activeTree, treeRegistry],
+  )
+
   const execution = useMemo(
     () =>
       executeNodeTree(activeTree, {
         geometryInput: defaultGeometryInput,
         nodeTrees: parsedTrees,
-        timeSeconds: runtimeInputs.timeSeconds,
-        frame: runtimeInputs.frame,
-        activeCamera: runtimeInputs.activeCamera,
+        timeSeconds: 0,
+        frame: 0,
+        activeCamera: {
+          location: [8, 7, 10],
+          rotation: [0, 0, 0],
+          scale: [1, 1, 1],
+          matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 8, 7, 10, 1],
+        },
         selfObject: {
           geometry: defaultGeometryInput,
         },
         isViewport: true,
-        mousePosition: runtimeInputs.mousePosition,
-        mouseRay: runtimeInputs.mouseRay,
-        viewport: runtimeInputs.viewport,
+        mousePosition: {
+          x: 0,
+          y: 0,
+          regionWidth: 1,
+          regionHeight: 1,
+        },
+        mouseRay: {
+          origin: [8, 7, 10],
+          direction: [-0.52, -0.4, -0.75],
+        },
+        viewport: {
+          projection: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+          view: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+          isOrthographic: false,
+        },
       }),
-    [activeTree, defaultGeometryInput, parsedTrees, runtimeInputs],
+    [activeTree, defaultGeometryInput, parsedTrees],
   )
 
   const applyGpuState = useEffectEvent((nextState: GpuPanelState) => {
@@ -201,13 +271,12 @@ function App() {
     try {
       const parsed = normalizeImportedTrees(JSON.parse(deferredGraphText))
       if (parsed.length === 0) {
-        throw new Error('The document parsed, but it does not contain any node trees.')
+        throw new Error("The document parsed, but it does not contain any node trees.")
       }
       applyParsedTrees(parsed)
-    }
-    catch (error) {
+    } catch (error) {
       applyParseError(
-        error instanceof Error ? error.message : 'The uploaded JSON could not be parsed.',
+        error instanceof Error ? error.message : "The uploaded JSON could not be parsed.",
       )
     }
   }, [deferredGraphText])
@@ -215,18 +284,23 @@ function App() {
   useEffect(() => {
     let cancelled = false
 
-    applyGpuState({ status: 'loading' })
+    applyGpuState({ status: "loading" })
 
     void (async () => {
-      const root = await initGpuRoot()
+      if (!gpuRootPromiseRef.current) {
+        gpuRootPromiseRef.current = initGpuRoot()
+      }
+
+      const root = await gpuRootPromiseRef.current
       if (cancelled) {
         return
       }
 
       if (!root) {
         applyGpuState({
-          status: 'unsupported',
-          message: 'WebGPU is unavailable in this browser, so the workbench is running in CPU preview mode.',
+          status: "unsupported",
+          message:
+            "WebGPU is unavailable in this browser, so the workbench is running in CPU preview mode.",
         })
         return
       }
@@ -234,17 +308,16 @@ function App() {
       try {
         const snapshot = uploadGeoStateToGpu(root, execution.geometry, execution.selections)
         if (!cancelled) {
-          applyGpuState({ status: 'ready', snapshot })
+          applyGpuState({ status: "ready", snapshot })
         }
-      }
-      catch (error) {
+      } catch (error) {
         if (!cancelled) {
           applyGpuState({
-            status: 'error',
+            status: "error",
             message:
               error instanceof Error
                 ? error.message
-                : 'The TypeGPU upload stage failed unexpectedly.',
+                : "The TypeGPU upload stage failed unexpectedly.",
           })
         }
       }
@@ -270,24 +343,24 @@ function App() {
 
   const cards = [
     {
-      label: 'Compiled Nodes',
+      label: "Compiled Nodes",
       value: execution.executionOrder.length,
       detail: `${activeTree.nodes.length} in active graph`,
     },
     {
-      label: 'Math Ops Ready',
+      label: "Math Ops Ready",
       value: Object.keys(scalarMathOperations).length,
-      detail: 'Scalar field runtime',
+      detail: "Scalar field runtime",
     },
     {
-      label: 'Selection Masks',
+      label: "Selection Masks",
       value: execution.selections.length,
-      detail: 'Packed as GPU bitfields',
+      detail: "Packed as GPU bitfields",
     },
     {
-      label: 'Captured Attributes',
+      label: "Captured Attributes",
       value: execution.geometry.metadata.captured.length,
-      detail: 'Stored on Blender domains',
+      detail: "Stored on Blender domains",
     },
   ]
 
@@ -296,18 +369,17 @@ function App() {
       const parsed = JSON.parse(graphText)
       setGraphText(JSON.stringify(parsed, null, 2))
       setParseError(null)
-    }
-    catch (error) {
+    } catch (error) {
       setParseError(
-        error instanceof Error ? error.message : 'The current editor text is not valid JSON.',
+        error instanceof Error ? error.message : "The current editor text is not valid JSON.",
       )
     }
   }
 
   function handleResetDocument() {
-    setDocumentLabel('sample-node-tree.json')
+    setDocumentLabel("sample-node-tree.json")
     setGraphText(defaultGraphText)
-    setSelectedTreeName(defaultDocumentTrees[0]?.name ?? '')
+    setSelectedTreeName(defaultDocumentTrees[0]?.name ?? "")
     setParseError(null)
   }
 
@@ -324,14 +396,10 @@ function App() {
         setGraphText(text)
         setParseError(null)
       })
-    }
-    catch (error) {
-      setParseError(
-        error instanceof Error ? error.message : 'The selected file could not be read.',
-      )
-    }
-    finally {
-      event.target.value = ''
+    } catch (error) {
+      setParseError(error instanceof Error ? error.message : "The selected file could not be read.")
+    } finally {
+      event.target.value = ""
     }
   }
 
@@ -341,12 +409,12 @@ function App() {
         <div className="eyebrow">GPU-First Geometry Nodes Runtime</div>
         <div className="hero-copy">
           <div>
-            <h1>Your Cool Name</h1>
+            <h1>Morphic</h1>
             <p className="lede">
-              A clean-room React + Three Fiber + TypeGPU workbench aimed at a Blender Geometry
-              Nodes runtime. This slice compiles exported node JSON, evaluates field closures,
-              stores data in domain-aware `GeoState` buffers, and previews modifier-style graphs
-              against a default input mesh when `Group Input` is the source geometry.
+              A clean-room React + Three Fiber + TypeGPU workbench aimed at a Blender Geometry Nodes
+              runtime. This slice compiles exported node JSON, evaluates field closures, stores data
+              in domain-aware `GeoState` buffers, and previews modifier-style graphs against a
+              default input mesh when `Group Input` is the source geometry.
             </p>
           </div>
           <div className="hero-notes">
@@ -373,12 +441,15 @@ function App() {
               <p className="panel-kicker">Live Preview</p>
               <h2>Compiled Geometry</h2>
             </div>
-            <p className="panel-note">
-              The active graph is evaluated against a generated `Group Input` preview plane, so
-              basic `Set Position`, `Delete Geometry`, and attribute workflows show up immediately.
-            </p>
           </div>
-          <EngineCanvas geometry={execution.geometry} onRuntimeInputsChange={setRuntimeInputs} />
+          <EngineCanvas
+            animatePreview={usesLivePreview}
+            geometry={execution.geometry}
+            geometryInput={defaultGeometryInput}
+            nodeTrees={parsedTrees}
+            onRuntimeInputsChange={setRuntimeInputs}
+            tree={activeTree}
+          />
         </section>
 
         <section className="panel compiler-panel">
@@ -387,7 +458,7 @@ function App() {
               <p className="panel-kicker">Dependency Graph</p>
               <h2>Execution Order</h2>
             </div>
-            <p className="panel-note">Rooted from `GROUP_OUTPUT` and memoized per socket.</p>
+            <p className="panel-note"> memoized per socket.</p>
           </div>
           <ol className="ordered-list">
             {execution.executionOrder.map((node) => (
@@ -456,7 +527,7 @@ function App() {
                   <div className="domain-count">{row.count} elements</div>
                 </div>
                 <div className="domain-attrs">
-                  {row.attributes.length > 0 ? row.attributes.join(', ') : 'No attributes yet'}
+                  {row.attributes.length > 0 ? row.attributes.join(", ") : "No attributes yet"}
                 </div>
               </div>
             ))}
@@ -473,12 +544,15 @@ function App() {
               </li>
               <li>
                 <span>Camera</span>
-                <strong>{runtimeInputs.activeCamera.location.map((value) => value.toFixed(2)).join(', ')}</strong>
+                <strong>
+                  {runtimeInputs.activeCamera.location.map((value) => value.toFixed(2)).join(", ")}
+                </strong>
               </li>
               <li>
                 <span>Mouse</span>
                 <strong>
-                  {runtimeInputs.mousePosition.x.toFixed(0)}, {runtimeInputs.mousePosition.y.toFixed(0)}
+                  {runtimeInputs.mousePosition.x.toFixed(0)},{" "}
+                  {runtimeInputs.mousePosition.y.toFixed(0)}
                 </strong>
               </li>
             </ul>
@@ -486,14 +560,14 @@ function App() {
 
           <div className="subsection">
             <h3>GPU Upload</h3>
-            {gpuState.status === 'loading' ? (
+            {gpuState.status === "loading" ? (
               <p className="panel-note">Initializing TypeGPU and creating storage buffers...</p>
             ) : null}
-            {gpuState.status === 'unsupported' ? (
+            {gpuState.status === "unsupported" ? (
               <p className="panel-note">{gpuState.message}</p>
             ) : null}
-            {gpuState.status === 'error' ? <p className="panel-note">{gpuState.message}</p> : null}
-            {gpuState.status === 'ready' ? (
+            {gpuState.status === "error" ? <p className="panel-note">{gpuState.message}</p> : null}
+            {gpuState.status === "ready" ? (
               <div className="upload-summary">
                 <div className="upload-stat">
                   <span>Geometry Buffers</span>
@@ -502,7 +576,8 @@ function App() {
                 <div className="upload-stat">
                   <span>Selection Masks</span>
                   <strong>
-                    {gpuState.snapshot.selectionBuffers} / {formatBytes(gpuState.snapshot.selectionBytes)}
+                    {gpuState.snapshot.selectionBuffers} /{" "}
+                    {formatBytes(gpuState.snapshot.selectionBytes)}
                   </strong>
                 </div>
                 <div className="upload-stat">
@@ -523,9 +598,7 @@ function App() {
               <h2>Live Node Document</h2>
             </div>
             <p className="panel-note">
-              Paste exported JSON, upload a file, or edit the sample directly. Layout metadata like
-              `location`, `dimensions`, and `color` is preserved in the document, but ignored by the
-              compiler.
+              Paste exported JSON, upload a file, or edit the sample directly
             </p>
           </div>
 
@@ -581,39 +654,10 @@ function App() {
           <div className="editor-footer">
             <span>{documentLabel}</span>
             <span>
-              {parseError ? 'Preview locked to last valid tree.' : `Previewing "${activeTree.name}".`}
+              {parseError
+                ? "Preview locked to last valid tree."
+                : `Previewing "${activeTree.name}".`}
             </span>
-          </div>
-        </article>
-
-        <article className="panel">
-          <div className="panel-head">
-            <div>
-              <p className="panel-kicker">Exporter Bridge</p>
-              <h2>Blender Side</h2>
-            </div>
-            <p className="panel-note">
-              The Python exporter walks every geometry node group and serializes sockets, links,
-              defaults, and node-specific metadata into a document this editor can round-trip.
-            </p>
-          </div>
-          <div className="bridge-copy">
-            <p>
-              Export script:
-              <code>tools/blender/export_geometry_nodes.py</code>
-            </p>
-            <p>
-              The runtime now handles Blender-style implicit float/vector/bool coercions for linked
-              field sockets, which is what lets simple graphs like{' '}
-              <code>Position -&gt; Math(SINE) -&gt; Set Position</code> evaluate instead of
-              collapsing to socket defaults.
-            </p>
-            <p>
-              Current gaps are still the large Blender systems rather than the editor pipeline:
-              full texture/sampler parity, simulation and repeat zones, root modifier-style custom
-              input controls, and true GPU compute execution for heavy mesh ops instead of the
-              current clean-room CPU fallbacks.
-            </p>
           </div>
         </article>
       </section>

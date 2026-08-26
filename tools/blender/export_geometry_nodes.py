@@ -68,6 +68,8 @@ def serialize_node(node):
         "fill_type",
         "input_type",
         "distribute_method",
+        "count_mode",
+        "clamp",
         "keep_last_segment",
         "fill_caps",
         "custom1",

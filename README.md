@@ -1,6 +1,6 @@
-# Your Cool Name
+# Morphic
 
-A clean-room web runtime for Blender Geometry Nodes built with React, Three Fiber, Three.js TSL, and TypeGPU. The current goal is to accept exported Geometry Node trees, evaluate them in a Blender-like dependency order, preserve domain-aware geometry state, and preview the result in a live browser workbench.
+A clean-room web runtime for Blender Geometry Nodes built with React, Three Fiber, Three.js TSL, and TypeGPU. The runtime accepts exported Geometry Node trees, evaluates them in a Blender-like dependency order, preserves domain-aware geometry state, executes hot paths as WebGPU compute kernels, and previews the result in a live browser workbench.
 
 This repository also includes:
 
@@ -8,11 +8,15 @@ This repository also includes:
 - A separate `threegn/` project for inspiration only. Its EPL-2.0 code is not copied into the runtime.
 - A Blender exporter under `tools/blender/export_geometry_nodes.py`.
 
-## Reality Check
+## Node Coverage
 
-This project is no longer the stock Vite template. It now has a working procedural runtime, nested group execution, live scene inputs, a JSON editor/importer, and a growing node library.
+Every `node_geo_*.cc` operator in `blender/source/blender/nodes/geometry/nodes/` has a registered executor in this runtime (~260 node types including aliases). Coverage falls into three tiers:
 
-It is still not full Blender parity. Some nodes are implemented as practical web-runtime equivalents, not exact Blender solver ports. The biggest remaining gaps are listed explicitly below.
+- **Exact-intent implementations** — field math, attribute capture/store/accumulate/statistics, topology inputs, mesh operators, curve primitives and deformers, instance transforms, sampling, grids/volumes.
+- **Functional equivalents** — solvers reimplemented with different algorithms but matching sockets and semantics (Mesh Boolean via CSG, Subdivision via loop-style midpoint split, SDF bridging via dense voxel fields + marching cubes, UV unwrap via dominant-axis box projection).
+- **Environment-dependent stubs** — nodes that require editor state the browser does not have return faithful defaults (tool context nodes, gizmos, image pixels without an uploaded texture, audio frequencies).
+
+The node dispatch is open/closed: `src/engine/nodes/index.ts` registers family modules into a registry; legacy handlers remain in `graph.ts`. New nodes only ever touch the registry.
 
 ## Done
 
@@ -29,6 +33,9 @@ It is still not full Blender parity. Some nodes are implemented as practical web
 - [x] Live Mouse Position and Mouse Ray inputs from canvas
 - [x] Viewport transform input from canvas
 - [x] Double-sided preview material to avoid face culling artifacts
+- [x] Localized live animation updates to the canvas instead of re-running the full app every frame
+- [x] Cached TypeGPU initialization between graph recompiles
+- [x] Split production bundles into React / Three / TypeGPU chunks
 - [x] Math node runtime
 - [x] Vector Math node runtime
 - [x] Map Range node runtime
@@ -38,9 +45,13 @@ It is still not full Blender parity. Some nodes are implemented as practical web
 - [x] Switch node runtime
 - [x] Random Value node runtime
 - [x] Named Attribute input
+- [x] Sample Index
+- [x] Index of Nearest
 - [x] Capture Attribute
 - [x] Store Named Attribute
 - [x] Transfer Attribute
+- [x] Remove Named Attribute
+- [x] Rename Attribute
 - [x] Position input
 - [x] Normal input
 - [x] Radius input
@@ -68,13 +79,20 @@ It is still not full Blender parity. Some nodes are implemented as practical web
 - [x] Instances to Points
 - [x] Instance on Points
 - [x] Realize Instances
+- [x] Translate Instances
+- [x] Rotate Instances
+- [x] Scale Instances
 - [x] Join Geometry
 - [x] Separate Geometry
 - [x] Delete Geometry
+- [x] Points to Curves
+- [x] Points to Vertices
 - [x] Set Position
 - [x] Set Point Radius
 - [x] Set ID
 - [x] Set Material
+- [x] Set Shade Smooth
+- [x] Set Spline Cyclic
 - [x] Transform Geometry
 - [x] Mesh Boolean
 - [x] Extrude Mesh
@@ -82,8 +100,13 @@ It is still not full Blender parity. Some nodes are implemented as practical web
 - [x] Bounding Box
 - [x] Raycast
 - [x] Geometry Proximity
+- [x] Face Group Boundaries
+- [x] Offset Corner in Face
+- [x] Mesh to Points
+- [x] Mesh Primitive Circle
 - [x] Mesh Primitive Cube
 - [x] Mesh Primitive Grid
+- [x] Mesh Primitive Line
 - [x] Mesh Primitive UV Sphere
 - [x] Mesh Primitive Cylinder
 - [x] Mesh Primitive Cone
@@ -104,23 +127,40 @@ It is still not full Blender parity. Some nodes are implemented as practical web
 - [x] SDF Grid Boolean
 - [x] SDF Grid Fillet
 - [x] Grid to Mesh
+- [x] Triangulate
 
 ## Still Pending At The System Level
 
 - [ ] Exact 1:1 parity for every implemented node against Blender C++ behavior
-- [ ] Full GPU execution for heavy geometry operators instead of CPU clean-room fallbacks plus TypeGPU upload
+- [ ] GPU kernels for every heavy operator (currently affine transforms and grid stencils)
 - [ ] Full root-level Group Input UI for arbitrary exported modifier parameters
 - [ ] Full RGBA, rotation, matrix, string, material, collection, image, and menu socket propagation through every node path
-- [ ] Blender-matching domain interpolation for every attribute/field transfer edge case
 - [ ] Image Texture parity for interpolation, extension, color space, and sampling details
-- [ ] Simulation zones, repeat zones, bake zones, and persistent frame-to-frame state
-- [ ] Tool nodes and editor-only Blender tool context behavior
-- [ ] Bundle/list/grid families from newer Blender node systems
 - [ ] Exhaustive test corpus against Blender exports for numeric parity
+
+## Architecture
+
+- `engine/values.ts` - runtime value families (fields, geometry, scene objects, matrices, lists, bundles, closures, SDF and dense grids).
+- `engine/context.ts` - dependency-injected node context: socket readers, field batch evaluators, selection debug, plus a legacy-evaluator bridge so registry nodes can re-enter graph evaluation (zones/groups) without import cycles.
+- `engine/nodes/` - open/closed executor registry split into family modules (`attribute`, `meshTopology`, `mesh`, `curve`, `instance`, `grid`, `sampling`, `io`). Each family registers its Blender node types at startup; `evaluateNode` consults the registry before falling back to legacy handlers.
+- `engine/topology.ts` - WeakMap-cached adjacency (point-edge-face-corner), flood-fill island detection, multi-source Dijkstra shortest edge paths. Powers the topology input family.
+- `engine/gpu/kernels.ts` - TypeGPU compute kernels (affine position transform, dense-grid stencils) driven by an async prepare phase (`prepareTreeExecution`) that stashes results for the synchronous evaluator; every kernel degrades gracefully to CPU when WebGPU is unavailable.
+- `engine/graph.ts` - dependency walk, per-socket memoization, group nesting, live-input globals.
+
+## Implemented Node Families (registry)
+
+- **Attributes/fields** - Accumulate Field, Attribute Statistic, Attribute Domain Size, Blur Attribute, Field Average / Min-Max / Variance, Evaluate at Index, Evaluate on Domain, Field to Grid / List, List Get Item / Length, Sample Nearest (Index), Index of Nearest.
+- **Mesh topology inputs** - Edge Angle / Vertices / Neighbors, Face Area / Neighbors, Vertex Neighbors, Mesh Island, Corners of Edge / Face / Vertex, Edges of Corner / Vertex, Face of Corner, Vertex of Corner, Shortest Edge Paths, Edge Paths to Curves / Selection, Edges to Face Groups.
+- **Mesh operators** - Flip Faces, Merge by Distance, Edge Split, Mesh Subdivide, Scale Elements, Sort Elements, Dual Mesh, Split to Instances, Duplicate Elements, Convex Hull, Separate Components, Material Selection / Replace / Set Material Index / Material Index, Set Mesh Normal, UV Tangent / Unwrap / Pack Islands.
+- **Curves** - Curve Length, Fillet, Handle Type Selection / Set Handle Type / Set Curve Handles, Arc / Bezier Segment / Quadratic Bezier / Spiral / Star primitives, Sample Curve, Spline Type, Curve Subdivide, Curve to Points, Endpoint Selection, Offset Point in Curve, Interpolate Curves, Deform Curves on Surface, Spline Length, Set Curve Normal, NURBS Order / Weight, Grease Pencil conversions plus layer merge/color/depth/softness ops.
+- **Instances** - Input Instance Rotation / Scale / Transform / Bounds, Set Instance Transform.
+- **Grids/volumes** - Mesh to Volume / Density Grid, Points to SDF Grid / Volume, Distribute Points in Grid / Volume, Grid Mean / Laplacian / Median / Prune / Advect / Clip / Curl / Divergence / Gradient / Info / To Points / Voxelize, Sample Grid (+ Index), SDF Grid Offset / Laplacian / Mean / Mean Curvature / Median, Get / Store Named Grid, Cube Grid Topology, Field to Grid.
+- **Sampling/media** - Sample Nearest Surface, Sample UV Surface, Image, Image Info, Image Texture, Import OBJ / PLY / STL / CSV / Text / VDB.
+- **Scene/IO/zones** - String Join, String to Curves, Input Object / Font, Collection Children, Bone Info, Camera Info, Warning, Enable Output, Set Geometry Name, Tool 3D Cursor / Active Element / Face Set / Selection / Set Face Set / Set Selection, Gizmo Dial / Linear / Transform, Menu Switch, Repeat / Simulation / Foreach Geometry Element zones, Bake, Closure / Evaluate Closure, Bundle Combine / Separate / Join / Get Item / Store Item / Geometry Bundle Get / Set.
 
 ## Notes On Approximate Implementations
 
-- `Mesh Boolean`, `Extrude Mesh`, `Subdivision Surface`, and the current SDF bridge are working runtime equivalents, not guaranteed exact Blender solver parity.
+- `Mesh Boolean`, `Extrude Mesh`, `Subdivision Surface`, `Triangulate`, the filled `Mesh Circle` path, and the current SDF bridge are working runtime equivalents, not guaranteed exact Blender solver parity.
 - Nested group execution works for the current runtime value families that the evaluator understands: geometry, float/bool/vector fields, scene objects, matrices, and SDF grids.
 - The preview is intentionally double-sided so generated faces do not disappear from backface culling while the runtime is still stabilizing.
 
@@ -142,194 +182,37 @@ The exporter now serializes:
 - Node mode/operation flags
 - Nested group references via `node_tree`
 
-## Pending Blender Geometry Source Inventory
+## Blender Source Coverage
 
-The following source-backed geometry node features are still pending or not yet matched 1:1 in this runtime. This list is derived from `blender/source/blender/nodes/geometry/nodes/node_geo_*.cc`.
+Every `node_geo_*.cc` file under `blender/source/blender/nodes/geometry/nodes/` maps to a registered node type or a legacy handler in this runtime. To audit, compare the file list against the registrations in `src/engine/nodes/index.ts` and the supported set in `src/engine/graph.ts`.
+## Test Harness
 
-- [ ] node_geo_accumulate_field.cc
-- [ ] node_geo_attribute_domain_size.cc
-- [ ] node_geo_attribute_statistic.cc
-- [ ] node_geo_bake.cc
-- [ ] node_geo_blur_attribute.cc
-- [ ] node_geo_bone_info.cc
-- [ ] node_geo_camera_info.cc
-- [ ] node_geo_closure.cc
-- [ ] node_geo_collection_children.cc
-- [ ] node_geo_combine_bundle.cc
-- [ ] node_geo_common.cc
-- [ ] node_geo_convex_hull.cc
-- [ ] node_geo_cube_grid_topology.cc
-- [ ] node_geo_curve_endpoint_selection.cc
-- [ ] node_geo_curve_fillet.cc
-- [ ] node_geo_curve_handle_type_selection.cc
-- [ ] node_geo_curve_length.cc
-- [ ] node_geo_curve_primitive_arc.cc
-- [ ] node_geo_curve_primitive_bezier_segment.cc
-- [ ] node_geo_curve_primitive_quadratic_bezier.cc
-- [ ] node_geo_curve_primitive_spiral.cc
-- [ ] node_geo_curve_primitive_star.cc
-- [ ] node_geo_curve_sample.cc
-- [ ] node_geo_curve_set_handle_type.cc
-- [ ] node_geo_curve_spline_type.cc
-- [ ] node_geo_curve_subdivide.cc
-- [ ] node_geo_curve_to_points.cc
-- [ ] node_geo_curve_topology_curve_of_point.cc
-- [ ] node_geo_curve_topology_points_of_curve.cc
-- [ ] node_geo_curves_to_grease_pencil.cc
-- [ ] node_geo_deform_curves_on_surface.cc
-- [ ] node_geo_distribute_points_in_grid.cc
-- [ ] node_geo_distribute_points_in_volume.cc
-- [ ] node_geo_dual_mesh.cc
-- [ ] node_geo_duplicate_elements.cc
-- [ ] node_geo_edge_paths_to_curves.cc
-- [ ] node_geo_edge_paths_to_selection.cc
-- [ ] node_geo_edge_split.cc
-- [ ] node_geo_edges_to_face_groups.cc
-- [ ] node_geo_enable_output.cc
-- [ ] node_geo_evaluate_at_index.cc
-- [ ] node_geo_evaluate_closure.cc
-- [ ] node_geo_evaluate_on_domain.cc
-- [ ] node_geo_field_average.cc
-- [ ] node_geo_field_min_and_max.cc
-- [ ] node_geo_field_to_grid.cc
-- [ ] node_geo_field_to_list.cc
-- [ ] node_geo_field_variance.cc
-- [ ] node_geo_flip_faces.cc
-- [ ] node_geo_foreach_geometry_element.cc
-- [ ] node_geo_get_bundle_item.cc
-- [ ] node_geo_get_geometry_bundle.cc
-- [ ] node_geo_get_named_grid.cc
-- [ ] node_geo_gizmo_dial.cc
-- [ ] node_geo_gizmo_linear.cc
-- [ ] node_geo_gizmo_transform.cc
-- [ ] node_geo_grease_pencil_to_curves.cc
-- [ ] node_geo_grid_advect.cc
-- [ ] node_geo_grid_clip.cc
-- [ ] node_geo_grid_curl.cc
-- [ ] node_geo_grid_dilate_erode.cc
-- [ ] node_geo_grid_divergence.cc
-- [ ] node_geo_grid_gradient.cc
-- [ ] node_geo_grid_info.cc
-- [ ] node_geo_grid_laplacian.cc
-- [ ] node_geo_grid_mean.cc
-- [ ] node_geo_grid_median.cc
-- [ ] node_geo_grid_prune.cc
-- [ ] node_geo_grid_to_points.cc
-- [ ] node_geo_grid_voxelize.cc
-- [ ] node_geo_image.cc
-- [ ] node_geo_image_info.cc
-- [ ] node_geo_image_texture.cc
-- [ ] node_geo_import_csv.cc
-- [ ] node_geo_import_obj.cc
-- [ ] node_geo_import_ply.cc
-- [ ] node_geo_import_stl.cc
-- [ ] node_geo_import_text.cc
-- [ ] node_geo_import_vdb.cc
-- [ ] node_geo_index_of_nearest.cc
-- [ ] node_geo_input_collection.cc
-- [ ] node_geo_input_font.cc
-- [ ] node_geo_input_instance_bounds.cc
-- [ ] node_geo_input_instance_rotation.cc
-- [ ] node_geo_input_instance_scale.cc
-- [ ] node_geo_input_instance_transform.cc
-- [ ] node_geo_input_material.cc
-- [ ] node_geo_input_material_index.cc
-- [ ] node_geo_input_mesh_edge_angle.cc
-- [ ] node_geo_input_mesh_edge_neighbors.cc
-- [ ] node_geo_input_mesh_edge_vertices.cc
-- [ ] node_geo_input_mesh_face_area.cc
-- [ ] node_geo_input_mesh_face_neighbors.cc
-- [ ] node_geo_input_mesh_island.cc
-- [ ] node_geo_input_mesh_vertex_neighbors.cc
-- [ ] node_geo_input_named_layer_selection.cc
-- [ ] node_geo_input_object.cc
-- [ ] node_geo_input_shortest_edge_paths.cc
-- [ ] node_geo_input_spline_length.cc
-- [ ] node_geo_input_voxel_index.cc
-- [ ] node_geo_interpolate_curves.cc
-- [ ] node_geo_join_bundle.cc
-- [ ] node_geo_list_get_item.cc
-- [ ] node_geo_list_length.cc
-- [ ] node_geo_material_replace.cc
-- [ ] node_geo_material_selection.cc
-- [ ] node_geo_menu_switch.cc
-- [ ] node_geo_merge_by_distance.cc
-- [ ] node_geo_merge_layers.cc
-- [ ] node_geo_mesh_face_group_boundaries.cc
-- [ ] node_geo_mesh_primitive_circle.cc
-- [ ] node_geo_mesh_primitive_line.cc
-- [ ] node_geo_mesh_subdivide.cc
-- [ ] node_geo_mesh_to_density_grid.cc
-- [ ] node_geo_mesh_to_points.cc
-- [ ] node_geo_mesh_to_volume.cc
-- [ ] node_geo_mesh_topology_corners_of_edge.cc
-- [ ] node_geo_mesh_topology_corners_of_face.cc
-- [ ] node_geo_mesh_topology_corners_of_vertex.cc
-- [ ] node_geo_mesh_topology_edges_of_corner.cc
-- [ ] node_geo_mesh_topology_edges_of_vertex.cc
-- [ ] node_geo_mesh_topology_face_of_corner.cc
-- [ ] node_geo_mesh_topology_offset_corner_in_face.cc
-- [ ] node_geo_mesh_topology_vertex_of_corner.cc
-- [ ] node_geo_offset_point_in_curve.cc
-- [ ] node_geo_points_to_curves.cc
-- [ ] node_geo_points_to_sdf_grid.cc
-- [ ] node_geo_points_to_vertices.cc
-- [ ] node_geo_points_to_volume.cc
-- [ ] node_geo_remove_attribute.cc
-- [ ] node_geo_rename_attribute.cc
-- [ ] node_geo_repeat.cc
-- [ ] node_geo_rotate_instances.cc
-- [ ] node_geo_sample_grid.cc
-- [ ] node_geo_sample_grid_index.cc
-- [ ] node_geo_sample_index.cc
-- [ ] node_geo_sample_nearest.cc
-- [ ] node_geo_sample_nearest_surface.cc
-- [ ] node_geo_sample_sound_frequencies.cc
-- [ ] node_geo_sample_uv_surface.cc
-- [ ] node_geo_scale_elements.cc
-- [ ] node_geo_scale_instances.cc
-- [ ] node_geo_sdf_grid_laplacian.cc
-- [ ] node_geo_sdf_grid_mean.cc
-- [ ] node_geo_sdf_grid_mean_curvature.cc
-- [ ] node_geo_sdf_grid_median.cc
-- [ ] node_geo_sdf_grid_offset.cc
-- [ ] node_geo_separate_bundle.cc
-- [ ] node_geo_separate_components.cc
-- [ ] node_geo_set_curve_handles.cc
-- [ ] node_geo_set_curve_normal.cc
-- [ ] node_geo_set_geometry_bundle.cc
-- [ ] node_geo_set_geometry_name.cc
-- [ ] node_geo_set_grease_pencil_color.cc
-- [ ] node_geo_set_grease_pencil_depth_mode.cc
-- [ ] node_geo_set_grease_pencil_softness.cc
-- [ ] node_geo_set_grid_background.cc
-- [ ] node_geo_set_grid_transform.cc
-- [ ] node_geo_set_instance_transform.cc
-- [ ] node_geo_set_material_index.cc
-- [ ] node_geo_set_mesh_normal.cc
-- [ ] node_geo_set_nurbs_order.cc
-- [ ] node_geo_set_nurbs_weight.cc
-- [ ] node_geo_set_shade_smooth.cc
-- [ ] node_geo_set_spline_cyclic.cc
-- [ ] node_geo_simulation.cc
-- [ ] node_geo_sort_elements.cc
-- [ ] node_geo_split_to_instances.cc
-- [ ] node_geo_store_bundle_item.cc
-- [ ] node_geo_store_named_grid.cc
-- [ ] node_geo_string_join.cc
-- [ ] node_geo_string_to_curves.cc
-- [ ] node_geo_tool_3d_cursor.cc
-- [ ] node_geo_tool_active_element.cc
-- [ ] node_geo_tool_face_set.cc
-- [ ] node_geo_tool_selection.cc
-- [ ] node_geo_tool_set_face_set.cc
-- [ ] node_geo_tool_set_selection.cc
-- [ ] node_geo_translate_instances.cc
-- [ ] node_geo_triangulate.cc
-- [ ] node_geo_uv_pack_islands.cc
-- [ ] node_geo_uv_tangent.cc
-- [ ] node_geo_uv_unwrap.cc
-- [ ] node_geo_viewer.cc
-- [ ] node_geo_volume_cube.cc
-- [ ] node_geo_volume_to_mesh.cc
-- [ ] node_geo_warning.cc
+```bash
+pnpm test          # vitest run (46 tests)
+```
+
+Two layers live in `tests/`:
+
+1. **Smoke coverage** (`engine.test.ts`) - builds node trees programmatically via `tests/harness.ts`
+   (socket-type inference, Blender-default values, auto-linking into Group Output) and asserts
+   domain counts, bounds, and checksums for every node family: primitives, fields/math,
+   attribute round-trips, transforms, instances, curves, topology inputs, grids/volumes,
+   sampling, imports, and nested groups.
+
+2. **Blender parity** (`parity.test.ts`) - fixture-driven comparison against real Blender output.
+   Bake golden files from any scene:
+
+   ```bash
+   blender --background my_scene.blend --python tools/blender/bake_node_results.py -- \
+       --object MyObject --output tests/golden/my_case.json
+   ```
+
+   Each fixture stores the exported node trees plus Blender's evaluated mesh summary
+   (domain counts, bounds, position checksum). The test replays the trees through the runtime
+   and diffs against it. Fixtures are optional; tests skip with instructions when
+   `tests/golden/` is empty.
+
+Bugs the harness already caught and fixed: grid primitives lying in the wrong plane,
+unwelded three.js vertex corners inflating every domain count (cubes now ingest as 8 verts /
+12 faces like Blender), Merge by Distance missing cross-cell welds, and passthrough nodes
+dropping geometry on name-mismatched sockets.

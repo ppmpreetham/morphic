@@ -1,0 +1,1533 @@
+{
+ "name": "fn_float_to_int",
+ "blender_version": "5.1.1",
+ "tolerance": {
+  "check_attributes": [
+   "round",
+   "floor",
+   "ceiling",
+   "truncate",
+   "round_h",
+   "floor_h",
+   "ceiling_h",
+   "truncate_h"
+  ]
+ },
+ "trees": [
+  {
+   "name": "fn_float_to_int",
+   "bl_idname": "GeometryNodeTree",
+   "interface": [
+    {
+     "name": "Geometry",
+     "identifier": "Socket_1",
+     "in_out": "OUTPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false
+    },
+    {
+     "name": "Geometry",
+     "identifier": "Socket_0",
+     "in_out": "INPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false
+    }
+   ],
+   "nodes": [
+    {
+     "name": "Group Input",
+     "label": "",
+     "default_label": "Group Input",
+     "type": "GROUP_INPUT",
+     "bl_idname": "NodeGroupInput",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_0",
+       "type": "GEOMETRY",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      -400.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Group Output",
+     "label": "",
+     "default_label": "Group Output",
+     "type": "GROUP_OUTPUT",
+     "bl_idname": "NodeGroupOutput",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_1",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.007",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [],
+     "location": [
+      400.0,
+      0.0
+     ],
+     "mute": false,
+     "is_active_output": true
+    },
+    {
+     "name": "Mesh Line",
+     "label": "",
+     "default_label": "Mesh Line",
+     "type": "MESH_PRIMITIVE_LINE",
+     "bl_idname": "GeometryNodeMeshLine",
+     "inputs": [
+      {
+       "name": "Count",
+       "identifier": "Count",
+       "type": "INT",
+       "links": [],
+       "value": 6,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Resolution",
+       "identifier": "Resolution",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.0,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Start Location",
+       "identifier": "Start Location",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Offset",
+       "identifier": "Offset",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.5,
+        0.25,
+        1.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Mesh",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "mode": "OFFSET",
+     "count_mode": "TOTAL"
+    },
+    {
+     "name": "Index",
+     "label": "",
+     "default_label": "Index",
+     "type": "INDEX",
+     "bl_idname": "GeometryNodeInputIndex",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Index",
+       "identifier": "Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Math",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Math",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.3700000047683716,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": -3.4000000953674316,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Float to Integer",
+         "socket": "Float"
+        },
+        {
+         "node": "Float to Integer.002",
+         "socket": "Float"
+        },
+        {
+         "node": "Float to Integer.004",
+         "socket": "Float"
+        },
+        {
+         "node": "Float to Integer.006",
+         "socket": "Float"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY_ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Index.001",
+     "label": "",
+     "default_label": "Index",
+     "type": "INDEX",
+     "bl_idname": "GeometryNodeInputIndex",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Index",
+       "identifier": "Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Math.001",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Math.001",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.001",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": -2.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Float to Integer.001",
+         "socket": "Float"
+        },
+        {
+         "node": "Float to Integer.003",
+         "socket": "Float"
+        },
+        {
+         "node": "Float to Integer.005",
+         "socket": "Float"
+        },
+        {
+         "node": "Float to Integer.007",
+         "socket": "Float"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY_ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Float to Integer",
+     "label": "",
+     "default_label": "Float to Integer",
+     "type": "FLOAT_TO_INT",
+     "bl_idname": "FunctionNodeFloatToInt",
+     "inputs": [
+      {
+       "name": "Float",
+       "identifier": "Float",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Integer",
+       "identifier": "Integer",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Store Named Attribute",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "rounding_mode": "ROUND"
+    },
+    {
+     "name": "Store Named Attribute",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Mesh Line",
+         "socket": "Mesh"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "round",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Float to Integer",
+         "socket": "Integer"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.001",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "INT",
+     "domain": "POINT"
+    },
+    {
+     "name": "Float to Integer.001",
+     "label": "",
+     "default_label": "Float to Integer",
+     "type": "FLOAT_TO_INT",
+     "bl_idname": "FunctionNodeFloatToInt",
+     "inputs": [
+      {
+       "name": "Float",
+       "identifier": "Float",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.001",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Integer",
+       "identifier": "Integer",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Store Named Attribute.001",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "rounding_mode": "ROUND"
+    },
+    {
+     "name": "Store Named Attribute.001",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "round_h",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Float to Integer.001",
+         "socket": "Integer"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.002",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "INT",
+     "domain": "POINT"
+    },
+    {
+     "name": "Float to Integer.002",
+     "label": "",
+     "default_label": "Float to Integer",
+     "type": "FLOAT_TO_INT",
+     "bl_idname": "FunctionNodeFloatToInt",
+     "inputs": [
+      {
+       "name": "Float",
+       "identifier": "Float",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Integer",
+       "identifier": "Integer",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Store Named Attribute.002",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "rounding_mode": "FLOOR"
+    },
+    {
+     "name": "Store Named Attribute.002",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.001",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "floor",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Float to Integer.002",
+         "socket": "Integer"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.003",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "INT",
+     "domain": "POINT"
+    },
+    {
+     "name": "Float to Integer.003",
+     "label": "",
+     "default_label": "Float to Integer",
+     "type": "FLOAT_TO_INT",
+     "bl_idname": "FunctionNodeFloatToInt",
+     "inputs": [
+      {
+       "name": "Float",
+       "identifier": "Float",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.001",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Integer",
+       "identifier": "Integer",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Store Named Attribute.003",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "rounding_mode": "FLOOR"
+    },
+    {
+     "name": "Store Named Attribute.003",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.002",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "floor_h",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Float to Integer.003",
+         "socket": "Integer"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.004",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "INT",
+     "domain": "POINT"
+    },
+    {
+     "name": "Float to Integer.004",
+     "label": "",
+     "default_label": "Float to Integer",
+     "type": "FLOAT_TO_INT",
+     "bl_idname": "FunctionNodeFloatToInt",
+     "inputs": [
+      {
+       "name": "Float",
+       "identifier": "Float",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Integer",
+       "identifier": "Integer",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Store Named Attribute.004",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "rounding_mode": "CEILING"
+    },
+    {
+     "name": "Store Named Attribute.004",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.003",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "ceiling",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Float to Integer.004",
+         "socket": "Integer"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.005",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "INT",
+     "domain": "POINT"
+    },
+    {
+     "name": "Float to Integer.005",
+     "label": "",
+     "default_label": "Float to Integer",
+     "type": "FLOAT_TO_INT",
+     "bl_idname": "FunctionNodeFloatToInt",
+     "inputs": [
+      {
+       "name": "Float",
+       "identifier": "Float",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.001",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Integer",
+       "identifier": "Integer",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Store Named Attribute.005",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "rounding_mode": "CEILING"
+    },
+    {
+     "name": "Store Named Attribute.005",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.004",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "ceiling_h",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Float to Integer.005",
+         "socket": "Integer"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.006",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "INT",
+     "domain": "POINT"
+    },
+    {
+     "name": "Float to Integer.006",
+     "label": "",
+     "default_label": "Float to Integer",
+     "type": "FLOAT_TO_INT",
+     "bl_idname": "FunctionNodeFloatToInt",
+     "inputs": [
+      {
+       "name": "Float",
+       "identifier": "Float",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Integer",
+       "identifier": "Integer",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Store Named Attribute.006",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "rounding_mode": "TRUNCATE"
+    },
+    {
+     "name": "Store Named Attribute.006",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.005",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "truncate",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Float to Integer.006",
+         "socket": "Integer"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.007",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "INT",
+     "domain": "POINT"
+    },
+    {
+     "name": "Float to Integer.007",
+     "label": "",
+     "default_label": "Float to Integer",
+     "type": "FLOAT_TO_INT",
+     "bl_idname": "FunctionNodeFloatToInt",
+     "inputs": [
+      {
+       "name": "Float",
+       "identifier": "Float",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.001",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Integer",
+       "identifier": "Integer",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Store Named Attribute.007",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "rounding_mode": "TRUNCATE"
+    },
+    {
+     "name": "Store Named Attribute.007",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.006",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "truncate_h",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Float to Integer.007",
+         "socket": "Integer"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Group Output",
+         "socket": "Socket_1"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "INT",
+     "domain": "POINT"
+    }
+   ]
+  }
+ ],
+ "expected": {
+  "mesh": {
+   "point": 6,
+   "edge": 5,
+   "face": 0,
+   "corner": 0,
+   "bounds": {
+    "min": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "max": [
+     2.5,
+     1.25,
+     5.0
+    ]
+   },
+   "positionChecksum": 26.25,
+   "attributes": {
+    "round": {
+     "domain": "POINT",
+     "count": 6,
+     "sum": 0.0,
+     "absSum": 12.0
+    },
+    "floor": {
+     "domain": "POINT",
+     "count": 6,
+     "sum": -3.0,
+     "absSum": 13.0
+    },
+    "ceiling": {
+     "domain": "POINT",
+     "count": 6,
+     "sum": 3.0,
+     "absSum": 13.0
+    },
+    "truncate": {
+     "domain": "POINT",
+     "count": 6,
+     "sum": 0.0,
+     "absSum": 10.0
+    },
+    "round_h": {
+     "domain": "POINT",
+     "count": 6,
+     "sum": 0.0,
+     "absSum": 12.0
+    },
+    "floor_h": {
+     "domain": "POINT",
+     "count": 6,
+     "sum": -3.0,
+     "absSum": 9.0
+    },
+    "ceiling_h": {
+     "domain": "POINT",
+     "count": 6,
+     "sum": 3.0,
+     "absSum": 9.0
+    },
+    "truncate_h": {
+     "domain": "POINT",
+     "count": 6,
+     "sum": 0.0,
+     "absSum": 6.0
+    }
+   }
+  },
+  "pointcloud": null,
+  "curves": null,
+  "instances": null
+ }
+}

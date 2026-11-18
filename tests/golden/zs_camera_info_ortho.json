@@ -1,0 +1,964 @@
+{
+ "name": "zs_camera_info_ortho",
+ "blender_version": "5.1.1",
+ "tolerance": {},
+ "trees": [
+  {
+   "name": "zs_camera_info_ortho",
+   "bl_idname": "GeometryNodeTree",
+   "interface": [
+    {
+     "name": "Geometry",
+     "identifier": "Socket_1",
+     "in_out": "OUTPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false
+    },
+    {
+     "name": "Geometry",
+     "identifier": "Socket_0",
+     "in_out": "INPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false
+    }
+   ],
+   "nodes": [
+    {
+     "name": "Group Input",
+     "label": "",
+     "default_label": "Group Input",
+     "type": "GROUP_INPUT",
+     "bl_idname": "NodeGroupInput",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_0",
+       "type": "GEOMETRY",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      -400.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Group Output",
+     "label": "",
+     "default_label": "Group Output",
+     "type": "GROUP_OUTPUT",
+     "bl_idname": "NodeGroupOutput",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_1",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Join Geometry",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [],
+     "location": [
+      400.0,
+      0.0
+     ],
+     "mute": false,
+     "is_active_output": true
+    },
+    {
+     "name": "Active Camera",
+     "label": "",
+     "default_label": "Active Camera",
+     "type": "INPUT_ACTIVE_CAMERA",
+     "bl_idname": "GeometryNodeInputActiveCamera",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Active Camera",
+       "identifier": "Active Camera",
+       "type": "OBJECT",
+       "links": [
+        {
+         "node": "Camera Info",
+         "socket": "Camera"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Camera Info",
+     "label": "",
+     "default_label": "Camera Info",
+     "type": "GeometryNodeCameraInfo",
+     "bl_idname": "GeometryNodeCameraInfo",
+     "inputs": [
+      {
+       "name": "Camera",
+       "identifier": "Camera",
+       "type": "OBJECT",
+       "links": [
+        {
+         "node": "Active Camera",
+         "socket": "Active Camera"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Projection Matrix",
+       "identifier": "Projection Matrix",
+       "type": "MATRIX",
+       "links": [
+        {
+         "node": "Transform Point",
+         "socket": "Transform"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Focal Length",
+       "identifier": "Focal Length",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Sensor",
+       "identifier": "Sensor",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Shift",
+       "identifier": "Shift",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Clip Start",
+       "identifier": "Clip Start",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Clip End",
+       "identifier": "Clip End",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Focus Distance",
+       "identifier": "Focus Distance",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Is Orthographic",
+       "identifier": "Is Orthographic",
+       "type": "BOOLEAN",
+       "links": [
+        {
+         "node": "Combine XYZ",
+         "socket": "Z"
+        }
+       ],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Orthographic Scale",
+       "identifier": "Orthographic Scale",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Combine XYZ",
+         "socket": "Y"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Combine XYZ",
+     "label": "",
+     "default_label": "Combine XYZ",
+     "type": "COMBXYZ",
+     "bl_idname": "ShaderNodeCombineXYZ",
+     "inputs": [
+      {
+       "name": "X",
+       "identifier": "X",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Y",
+       "identifier": "Y",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Camera Info",
+         "socket": "Orthographic Scale"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Z",
+       "identifier": "Z",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Camera Info",
+         "socket": "Is Orthographic"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Vector",
+       "identifier": "Vector",
+       "type": "VECTOR",
+       "links": [
+        {
+         "node": "Set Position",
+         "socket": "Offset"
+        }
+       ],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Transform Point",
+     "label": "",
+     "default_label": "Transform Point",
+     "type": "TRANSFORM_POINT",
+     "bl_idname": "FunctionNodeTransformPoint",
+     "inputs": [
+      {
+       "name": "Vector",
+       "identifier": "Vector",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.30000001192092896,
+        0.20000000298023224,
+        -5.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Transform",
+       "identifier": "Transform",
+       "type": "MATRIX",
+       "links": [
+        {
+         "node": "Camera Info",
+         "socket": "Projection Matrix"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Vector",
+       "identifier": "Vector",
+       "type": "VECTOR",
+       "links": [
+        {
+         "node": "Set Position.001",
+         "socket": "Offset"
+        }
+       ],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Join Geometry",
+     "label": "",
+     "default_label": "Join Geometry",
+     "type": "JOIN_GEOMETRY",
+     "bl_idname": "GeometryNodeJoinGeometry",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Set Position.001",
+         "socket": "Geometry"
+        },
+        {
+         "node": "Set Position",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": true,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Group Output",
+         "socket": "Socket_1"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Mesh Line",
+     "label": "",
+     "default_label": "Mesh Line",
+     "type": "MESH_PRIMITIVE_LINE",
+     "bl_idname": "GeometryNodeMeshLine",
+     "inputs": [
+      {
+       "name": "Count",
+       "identifier": "Count",
+       "type": "INT",
+       "links": [],
+       "value": 2,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Resolution",
+       "identifier": "Resolution",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.0,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Start Location",
+       "identifier": "Start Location",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Offset",
+       "identifier": "Offset",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        1.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Mesh",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Set Position",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "mode": "OFFSET",
+     "count_mode": "TOTAL"
+    },
+    {
+     "name": "Set Position",
+     "label": "",
+     "default_label": "Set Position",
+     "type": "SET_POSITION",
+     "bl_idname": "GeometryNodeSetPosition",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Mesh Line",
+         "socket": "Mesh"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Position",
+       "identifier": "Position",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Offset",
+       "identifier": "Offset",
+       "type": "VECTOR",
+       "links": [
+        {
+         "node": "Combine XYZ",
+         "socket": "Vector"
+        }
+       ],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Join Geometry",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Mesh Line.001",
+     "label": "",
+     "default_label": "Mesh Line",
+     "type": "MESH_PRIMITIVE_LINE",
+     "bl_idname": "GeometryNodeMeshLine",
+     "inputs": [
+      {
+       "name": "Count",
+       "identifier": "Count",
+       "type": "INT",
+       "links": [],
+       "value": 2,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Resolution",
+       "identifier": "Resolution",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.0,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Start Location",
+       "identifier": "Start Location",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Offset",
+       "identifier": "Offset",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        1.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Mesh",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Set Position.001",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "mode": "OFFSET",
+     "count_mode": "TOTAL"
+    },
+    {
+     "name": "Set Position.001",
+     "label": "",
+     "default_label": "Set Position",
+     "type": "SET_POSITION",
+     "bl_idname": "GeometryNodeSetPosition",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Mesh Line.001",
+         "socket": "Mesh"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Position",
+       "identifier": "Position",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Offset",
+       "identifier": "Offset",
+       "type": "VECTOR",
+       "links": [
+        {
+         "node": "Transform Point",
+         "socket": "Vector"
+        }
+       ],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Join Geometry",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    }
+   ]
+  },
+  {
+   "name": "__scene__",
+   "bl_idname": "Scene",
+   "nodes": [],
+   "scene": {
+    "frame": 1,
+    "frame_start": 1,
+    "frame_end": 250,
+    "fps": 24.0,
+    "camera": "zs_cam_o",
+    "self_object": "zs_camera_info_ortho",
+    "is_viewport": true,
+    "resolution_x": 1920,
+    "resolution_y": 1080,
+    "pixel_aspect_x": 1.0,
+    "pixel_aspect_y": 1.0,
+    "objects": {
+     "zs_camera_info_ortho": {
+      "name": "zs_camera_info_ortho",
+      "type": "MESH",
+      "matrix": [
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     },
+     "zs_cam_o": {
+      "name": "zs_cam_o",
+      "type": "CAMERA",
+      "matrix": [
+       0.6967067122459412,
+       0.7173560857772827,
+       0.0,
+       0.0,
+       -0.32538992166519165,
+       0.31602343916893005,
+       0.8912073969841003,
+       0.0,
+       0.6393130421638489,
+       -0.6209101676940918,
+       0.4535960853099823,
+       0.0,
+       4.0,
+       -3.0,
+       2.0,
+       1.0
+      ],
+      "camera": {
+       "type": "ORTHO",
+       "lens": 35.0,
+       "sensor_width": 36.0,
+       "sensor_height": 24.0,
+       "sensor_fit": "AUTO",
+       "shift_x": 0.10000000149011612,
+       "shift_y": 0.0,
+       "clip_start": 0.5,
+       "clip_end": 80.0,
+       "ortho_scale": 5.0,
+       "focus_distance": 7.0,
+       "use_dof": false
+      }
+     }
+    },
+    "collections": {
+     "Collection": {
+      "name": "Collection",
+      "objects": [],
+      "children": [],
+      "instance_offset": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "zs_coll": {
+      "name": "zs_coll",
+      "objects": [],
+      "children": [],
+      "instance_offset": [
+       0.5,
+       0.0,
+       0.0
+      ]
+     },
+     "zs_coll_reset": {
+      "name": "zs_coll_reset",
+      "objects": [],
+      "children": [],
+      "instance_offset": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "zs_coll_sep": {
+      "name": "zs_coll_sep",
+      "objects": [],
+      "children": [],
+      "instance_offset": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "zs_coll_sepr": {
+      "name": "zs_coll_sepr",
+      "objects": [],
+      "children": [],
+      "instance_offset": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "expected": {
+  "mesh": {
+   "point": 4,
+   "edge": 2,
+   "face": 0,
+   "corner": 0,
+   "bounds": {
+    "min": [
+     -0.08,
+     0.1422,
+     -0.8868
+    ],
+    "max": [
+     0.0,
+     6.0,
+     1.0
+    ]
+   },
+   "positionChecksum": 12.3509
+  },
+  "pointcloud": null,
+  "curves": null,
+  "instances": null
+ }
+}

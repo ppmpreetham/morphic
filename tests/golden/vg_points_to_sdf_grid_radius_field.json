@@ -1,0 +1,447 @@
+{
+ "name": "vg_points_to_sdf_grid_radius_field",
+ "blender_version": "5.1.1",
+ "tolerance": {},
+ "trees": [
+  {
+   "name": "vg_points_to_sdf_grid_radius_field",
+   "bl_idname": "GeometryNodeTree",
+   "interface": [
+    {
+     "name": "Geometry",
+     "identifier": "Socket_1",
+     "in_out": "OUTPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false
+    },
+    {
+     "name": "Geometry",
+     "identifier": "Socket_0",
+     "in_out": "INPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false
+    }
+   ],
+   "nodes": [
+    {
+     "name": "Group Input",
+     "label": "",
+     "default_label": "Group Input",
+     "type": "GROUP_INPUT",
+     "bl_idname": "NodeGroupInput",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_0",
+       "type": "GEOMETRY",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      -400.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Group Output",
+     "label": "",
+     "default_label": "Group Output",
+     "type": "GROUP_OUTPUT",
+     "bl_idname": "NodeGroupOutput",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_1",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Grid to Mesh",
+         "socket": "Mesh"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [],
+     "location": [
+      400.0,
+      0.0
+     ],
+     "mute": false,
+     "is_active_output": true
+    },
+    {
+     "name": "Mesh Line",
+     "label": "",
+     "default_label": "Mesh Line",
+     "type": "MESH_PRIMITIVE_LINE",
+     "bl_idname": "GeometryNodeMeshLine",
+     "inputs": [
+      {
+       "name": "Count",
+       "identifier": "Count",
+       "type": "INT",
+       "links": [],
+       "value": 3,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Resolution",
+       "identifier": "Resolution",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.0,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Start Location",
+       "identifier": "Start Location",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        -0.6000000238418579,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Offset",
+       "identifier": "Offset",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.6000000238418579,
+        0.10000000149011612,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Mesh",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Points to SDF Grid",
+         "socket": "Points"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "mode": "OFFSET",
+     "count_mode": "TOTAL"
+    },
+    {
+     "name": "Index",
+     "label": "",
+     "default_label": "Index",
+     "type": "INDEX",
+     "bl_idname": "GeometryNodeInputIndex",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Index",
+       "identifier": "Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Math",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Math",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.10000000149011612,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.25,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Points to SDF Grid",
+         "socket": "Radius"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY_ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Points to SDF Grid",
+     "label": "",
+     "default_label": "Points to SDF Grid",
+     "type": "POINTS_TO_SDF_GRID",
+     "bl_idname": "GeometryNodePointsToSDFGrid",
+     "inputs": [
+      {
+       "name": "Points",
+       "identifier": "Points",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Mesh Line",
+         "socket": "Mesh"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Radius",
+       "identifier": "Radius",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Voxel Size",
+       "identifier": "Voxel Size",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.07999999821186066,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "SDF Grid",
+       "identifier": "SDF Grid",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Grid to Mesh",
+         "socket": "Grid"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "VOLUME_GRID"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Grid to Mesh",
+     "label": "",
+     "default_label": "Grid to Mesh",
+     "type": "GRID_TO_MESH",
+     "bl_idname": "GeometryNodeGridToMesh",
+     "inputs": [
+      {
+       "name": "Grid",
+       "identifier": "Grid",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Points to SDF Grid",
+         "socket": "SDF Grid"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "VOLUME_GRID"
+      },
+      {
+       "name": "Threshold",
+       "identifier": "Threshold",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Adaptivity",
+       "identifier": "Adaptivity",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Mesh",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Group Output",
+         "socket": "Socket_1"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    }
+   ]
+  }
+ ],
+ "expected": {
+  "mesh": {
+   "point": 1024,
+   "edge": 2044,
+   "face": 1022,
+   "corner": 4088,
+   "bounds": {
+    "min": [
+     -0.8364,
+     -0.2446,
+     -0.4464
+    ],
+    "max": [
+     1.0446,
+     0.6446,
+     0.4464
+    ]
+   },
+   "positionChecksum": 372.6071
+  },
+  "pointcloud": null,
+  "curves": null,
+  "instances": null
+ }
+}

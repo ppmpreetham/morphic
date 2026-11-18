@@ -1,117 +1,56 @@
+# Export an object's Geometry Nodes setup to the JSON document Morphic loads.
+#
+# Most people should use the Blender add-on instead (see README: "Blender add-on").
+# This script is the command-line equivalent:
+#
+#   blender --background scene.blend --python tools/blender/export_geometry_nodes.py -- \
+#       --output //my_tree.json [--object Cube]
+#
+# Without --object the active object is used, or else the first object with a Geometry
+# Nodes modifier. The document holds the modifier's tree, every nested group, and scene
+# data including the mesh the modifier receives (see gn_payload.py).
+
 import argparse
 import json
+import os
+import sys
 from pathlib import Path
 
 import bpy
 
-
-def serialize_link(link, direction):
-    if direction == "input":
-        return {
-            "node": link.from_node.name,
-            "socket": link.from_socket.identifier,
-        }
-
-    return {
-        "node": link.to_node.name,
-        "socket": link.to_socket.identifier,
-    }
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from gn_payload import build_payload, find_nodes_modifier  # noqa: E402
 
 
-def serialize_socket(socket, direction):
-    payload = {
-        "name": socket.name,
-        "identifier": socket.identifier,
-        "type": socket.type,
-        "links": [serialize_link(link, direction) for link in socket.links],
-        "display_shape": getattr(socket, "display_shape", "CIRCLE"),
-        "is_multi_input": getattr(socket, "is_multi_input", False),
-    }
-
-    default_value = getattr(socket, "default_value", None)
-    if socket.type in {"VALUE", "INT", "BOOLEAN"} and default_value is not None:
-        payload["value"] = default_value
-    elif socket.type in {"VECTOR", "ROTATION"} and default_value is not None:
-        payload["value"] = list(default_value)
-    elif socket.type == "RGBA" and default_value is not None:
-        payload["value"] = list(default_value)
-    elif socket.type in {"STRING", "MENU"} and default_value is not None:
-        payload["value"] = default_value
-
-    return payload
-
-
-def serialize_node(node):
-    payload = {
-        "name": node.name,
-        "label": node.label,
-        "default_label": node.bl_label,
-        "type": node.type,
-        "inputs": [serialize_socket(socket, "input") for socket in node.inputs],
-        "outputs": [serialize_socket(socket, "output") for socket in node.outputs],
-        "color": list(node.color),
-        "location": list(node.location),
-        "dimensions": list(node.dimensions),
-    }
-
-    if getattr(node, "node_tree", None) is not None:
-        payload["node_tree"] = node.node_tree.name
-
-    for attr_name in (
-        "operation",
-        "use_clamp",
-        "mode",
-        "domain",
-        "data_type",
-        "target_element",
-        "interpolation_type",
-        "fill_type",
-        "input_type",
-        "distribute_method",
-        "count_mode",
-        "clamp",
-        "keep_last_segment",
-        "fill_caps",
-        "custom1",
-        "custom2",
-    ):
-        if hasattr(node, attr_name):
-            payload[attr_name] = getattr(node, attr_name)
-
-    return payload
-
-
-def serialize_group(group):
-    return {
-        "name": group.name,
-        "bl_idname": group.bl_idname,
-        "nodes": [serialize_node(node) for node in group.nodes],
-    }
-
-
-def export_geometry_node_groups(output_path):
-    groups = [
-        serialize_group(group)
-        for group in bpy.data.node_groups
-        if group.bl_idname == "GeometryNodeTree"
-    ]
-
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(groups, indent=2), encoding="utf-8")
-    print(f"Exported {len(groups)} geometry node groups to {output_path}")
+def pick_object(name):
+    if name:
+        obj = bpy.data.objects.get(name)
+        if obj is None:
+            raise SystemExit(f'No object named "{name}"')
+        return obj
+    active = bpy.context.view_layer.objects.active
+    if find_nodes_modifier(active) is not None:
+        return active
+    for obj in bpy.context.scene.objects:
+        if find_nodes_modifier(obj) is not None:
+            return obj
+    raise SystemExit("No object with a Geometry Nodes modifier in this file")
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--output",
-        default="//geometry-node-groups.json",
-        help="Destination JSON path. Blender relative paths are supported.",
-    )
+    parser.add_argument("--output", default="//geometry-nodes.json", help="Destination JSON path ('//' = next to the .blend).")
+    parser.add_argument("--object", default=None, help="Object whose Geometry Nodes modifier to export.")
+    parser.add_argument("--no-scene", action="store_true", help="Leave out scene data and the input mesh.")
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    args, _unknown = parser.parse_known_args(argv)
 
-    args, _unknown = parser.parse_known_args()
+    obj = pick_object(args.object)
+    document = build_payload(obj, include_scene=not args.no_scene)
     output_path = Path(bpy.path.abspath(args.output))
-    export_geometry_node_groups(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(document, indent=1), encoding="utf-8")
+    print(f'Exported "{obj.name}" ({document[0]["name"]}) to {output_path}')
 
 
 if __name__ == "__main__":

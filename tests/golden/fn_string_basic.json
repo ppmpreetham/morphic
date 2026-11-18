@@ -1,0 +1,2323 @@
+{
+ "name": "fn_string_basic",
+ "blender_version": "5.1.1",
+ "tolerance": {
+  "check_attributes": [
+   "len",
+   "slice",
+   "slice_oob",
+   "replace",
+   "find_first",
+   "find_count",
+   "find_none",
+   "starts",
+   "ends",
+   "contains",
+   "nstarts",
+   "join"
+  ]
+ },
+ "trees": [
+  {
+   "name": "fn_string_basic",
+   "bl_idname": "GeometryNodeTree",
+   "interface": [
+    {
+     "name": "Geometry",
+     "identifier": "Socket_1",
+     "in_out": "OUTPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false
+    },
+    {
+     "name": "Geometry",
+     "identifier": "Socket_0",
+     "in_out": "INPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false
+    }
+   ],
+   "nodes": [
+    {
+     "name": "Group Input",
+     "label": "",
+     "default_label": "Group Input",
+     "type": "GROUP_INPUT",
+     "bl_idname": "NodeGroupInput",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_0",
+       "type": "GEOMETRY",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      -400.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Group Output",
+     "label": "",
+     "default_label": "Group Output",
+     "type": "GROUP_OUTPUT",
+     "bl_idname": "NodeGroupOutput",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_1",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.011",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [],
+     "location": [
+      400.0,
+      0.0
+     ],
+     "mute": false,
+     "is_active_output": true
+    },
+    {
+     "name": "Mesh Line",
+     "label": "",
+     "default_label": "Mesh Line",
+     "type": "MESH_PRIMITIVE_LINE",
+     "bl_idname": "GeometryNodeMeshLine",
+     "inputs": [
+      {
+       "name": "Count",
+       "identifier": "Count",
+       "type": "INT",
+       "links": [],
+       "value": 6,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Resolution",
+       "identifier": "Resolution",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.0,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Start Location",
+       "identifier": "Start Location",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Offset",
+       "identifier": "Offset",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.5,
+        0.25,
+        1.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Mesh",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "mode": "OFFSET",
+     "count_mode": "TOTAL"
+    },
+    {
+     "name": "String",
+     "label": "",
+     "default_label": "String",
+     "type": "INPUT_STRING",
+     "bl_idname": "FunctionNodeInputString",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "String Length",
+         "socket": "String"
+        },
+        {
+         "node": "Slice String",
+         "socket": "String"
+        },
+        {
+         "node": "Slice String.001",
+         "socket": "String"
+        },
+        {
+         "node": "Replace String",
+         "socket": "String"
+        },
+        {
+         "node": "Find in String",
+         "socket": "String"
+        },
+        {
+         "node": "Find in String.001",
+         "socket": "String"
+        },
+        {
+         "node": "Match String",
+         "socket": "String"
+        },
+        {
+         "node": "Match String.001",
+         "socket": "String"
+        },
+        {
+         "node": "Match String.002",
+         "socket": "String"
+        },
+        {
+         "node": "Match String.003",
+         "socket": "String"
+        },
+        {
+         "node": "Join Strings",
+         "socket": "Strings"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "string": "the banana bandana"
+    },
+    {
+     "name": "String Length",
+     "label": "",
+     "default_label": "String Length",
+     "type": "STRING_LENGTH",
+     "bl_idname": "FunctionNodeStringLength",
+     "inputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "String",
+         "socket": "String"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Length",
+       "identifier": "Length",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Store Named Attribute",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Store Named Attribute",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Mesh Line",
+         "socket": "Mesh"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "len",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "String Length",
+         "socket": "Length"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.001",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "INT",
+     "domain": "POINT"
+    },
+    {
+     "name": "Slice String",
+     "label": "",
+     "default_label": "Slice String",
+     "type": "SLICE_STRING",
+     "bl_idname": "FunctionNodeSliceString",
+     "inputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "String",
+         "socket": "String"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Position",
+       "identifier": "Position",
+       "type": "INT",
+       "links": [],
+       "value": 4,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Length",
+       "identifier": "Length",
+       "type": "INT",
+       "links": [],
+       "value": 6,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "String Length.001",
+         "socket": "String"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "String Length.001",
+     "label": "",
+     "default_label": "String Length",
+     "type": "STRING_LENGTH",
+     "bl_idname": "FunctionNodeStringLength",
+     "inputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "Slice String",
+         "socket": "String"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Length",
+       "identifier": "Length",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Store Named Attribute.001",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Store Named Attribute.001",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "slice",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "String Length.001",
+         "socket": "Length"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.002",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "INT",
+     "domain": "POINT"
+    },
+    {
+     "name": "Slice String.001",
+     "label": "",
+     "default_label": "Slice String",
+     "type": "SLICE_STRING",
+     "bl_idname": "FunctionNodeSliceString",
+     "inputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "String",
+         "socket": "String"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Position",
+       "identifier": "Position",
+       "type": "INT",
+       "links": [],
+       "value": 15,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Length",
+       "identifier": "Length",
+       "type": "INT",
+       "links": [],
+       "value": 10,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "String Length.002",
+         "socket": "String"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "String Length.002",
+     "label": "",
+     "default_label": "String Length",
+     "type": "STRING_LENGTH",
+     "bl_idname": "FunctionNodeStringLength",
+     "inputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "Slice String.001",
+         "socket": "String"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Length",
+       "identifier": "Length",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Store Named Attribute.002",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Store Named Attribute.002",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.001",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "slice_oob",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "String Length.002",
+         "socket": "Length"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.003",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "INT",
+     "domain": "POINT"
+    },
+    {
+     "name": "Replace String",
+     "label": "",
+     "default_label": "Replace String",
+     "type": "REPLACE_STRING",
+     "bl_idname": "FunctionNodeReplaceString",
+     "inputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "String",
+         "socket": "String"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Find",
+       "identifier": "Find",
+       "type": "STRING",
+       "links": [],
+       "value": "an",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Replace",
+       "identifier": "Replace",
+       "type": "STRING",
+       "links": [],
+       "value": "ANN",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "String Length.003",
+         "socket": "String"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "String Length.003",
+     "label": "",
+     "default_label": "String Length",
+     "type": "STRING_LENGTH",
+     "bl_idname": "FunctionNodeStringLength",
+     "inputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "Replace String",
+         "socket": "String"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Length",
+       "identifier": "Length",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Store Named Attribute.003",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Store Named Attribute.003",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.002",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "replace",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "String Length.003",
+         "socket": "Length"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.004",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "INT",
+     "domain": "POINT"
+    },
+    {
+     "name": "Find in String",
+     "label": "",
+     "default_label": "Find in String",
+     "type": "FunctionNodeFindInString",
+     "bl_idname": "FunctionNodeFindInString",
+     "inputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "String",
+         "socket": "String"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Search",
+       "identifier": "Search",
+       "type": "STRING",
+       "links": [],
+       "value": "ana",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "First Found",
+       "identifier": "First Found",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Store Named Attribute.004",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Count",
+       "identifier": "Count",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Store Named Attribute.005",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Store Named Attribute.004",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.003",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "find_first",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Find in String",
+         "socket": "First Found"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.005",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "INT",
+     "domain": "POINT"
+    },
+    {
+     "name": "Store Named Attribute.005",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.004",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "find_count",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Find in String",
+         "socket": "Count"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.006",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "INT",
+     "domain": "POINT"
+    },
+    {
+     "name": "Find in String.001",
+     "label": "",
+     "default_label": "Find in String",
+     "type": "FunctionNodeFindInString",
+     "bl_idname": "FunctionNodeFindInString",
+     "inputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "String",
+         "socket": "String"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Search",
+       "identifier": "Search",
+       "type": "STRING",
+       "links": [],
+       "value": "xyz",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "First Found",
+       "identifier": "First Found",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Store Named Attribute.006",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Count",
+       "identifier": "Count",
+       "type": "INT",
+       "links": [],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Store Named Attribute.006",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.005",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "find_none",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Find in String.001",
+         "socket": "First Found"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.007",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "INT",
+     "domain": "POINT"
+    },
+    {
+     "name": "Match String",
+     "label": "",
+     "default_label": "Match String",
+     "type": "FunctionNodeMatchString",
+     "bl_idname": "FunctionNodeMatchString",
+     "inputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "String",
+         "socket": "String"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Operation",
+       "identifier": "Operation",
+       "type": "MENU",
+       "links": [],
+       "value": "Starts With",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Key",
+       "identifier": "Key",
+       "type": "STRING",
+       "links": [],
+       "value": "the b",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Result",
+       "identifier": "Result",
+       "type": "BOOLEAN",
+       "links": [
+        {
+         "node": "Store Named Attribute.007",
+         "socket": "Value"
+        }
+       ],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Store Named Attribute.007",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.006",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "starts",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "BOOLEAN",
+       "links": [
+        {
+         "node": "Match String",
+         "socket": "Result"
+        }
+       ],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.008",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "BOOLEAN",
+     "domain": "POINT"
+    },
+    {
+     "name": "Match String.001",
+     "label": "",
+     "default_label": "Match String",
+     "type": "FunctionNodeMatchString",
+     "bl_idname": "FunctionNodeMatchString",
+     "inputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "String",
+         "socket": "String"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Operation",
+       "identifier": "Operation",
+       "type": "MENU",
+       "links": [],
+       "value": "Ends With",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Key",
+       "identifier": "Key",
+       "type": "STRING",
+       "links": [],
+       "value": "dana",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Result",
+       "identifier": "Result",
+       "type": "BOOLEAN",
+       "links": [
+        {
+         "node": "Store Named Attribute.008",
+         "socket": "Value"
+        }
+       ],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Store Named Attribute.008",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.007",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "ends",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "BOOLEAN",
+       "links": [
+        {
+         "node": "Match String.001",
+         "socket": "Result"
+        }
+       ],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.009",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "BOOLEAN",
+     "domain": "POINT"
+    },
+    {
+     "name": "Match String.002",
+     "label": "",
+     "default_label": "Match String",
+     "type": "FunctionNodeMatchString",
+     "bl_idname": "FunctionNodeMatchString",
+     "inputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "String",
+         "socket": "String"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Operation",
+       "identifier": "Operation",
+       "type": "MENU",
+       "links": [],
+       "value": "Contains",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Key",
+       "identifier": "Key",
+       "type": "STRING",
+       "links": [],
+       "value": "nana",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Result",
+       "identifier": "Result",
+       "type": "BOOLEAN",
+       "links": [
+        {
+         "node": "Store Named Attribute.009",
+         "socket": "Value"
+        }
+       ],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Store Named Attribute.009",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.008",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "contains",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "BOOLEAN",
+       "links": [
+        {
+         "node": "Match String.002",
+         "socket": "Result"
+        }
+       ],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.010",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "BOOLEAN",
+     "domain": "POINT"
+    },
+    {
+     "name": "Match String.003",
+     "label": "",
+     "default_label": "Match String",
+     "type": "FunctionNodeMatchString",
+     "bl_idname": "FunctionNodeMatchString",
+     "inputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "String",
+         "socket": "String"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Operation",
+       "identifier": "Operation",
+       "type": "MENU",
+       "links": [],
+       "value": "Starts With",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Key",
+       "identifier": "Key",
+       "type": "STRING",
+       "links": [],
+       "value": "banana",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Result",
+       "identifier": "Result",
+       "type": "BOOLEAN",
+       "links": [
+        {
+         "node": "Store Named Attribute.010",
+         "socket": "Value"
+        }
+       ],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Store Named Attribute.010",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.009",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "nstarts",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "BOOLEAN",
+       "links": [
+        {
+         "node": "Match String.003",
+         "socket": "Result"
+        }
+       ],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.011",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "BOOLEAN",
+     "domain": "POINT"
+    },
+    {
+     "name": "Join Strings",
+     "label": "",
+     "default_label": "Join Strings",
+     "type": "STRING_JOIN",
+     "bl_idname": "GeometryNodeStringJoin",
+     "inputs": [
+      {
+       "name": "Delimiter",
+       "identifier": "Delimiter",
+       "type": "STRING",
+       "links": [],
+       "value": ", ",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Strings",
+       "identifier": "Strings",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "String",
+         "socket": "String"
+        },
+        {
+         "node": "String.002",
+         "socket": "String"
+        },
+        {
+         "node": "String.001",
+         "socket": "String"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": true,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "String Length.004",
+         "socket": "String"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "String.001",
+     "label": "",
+     "default_label": "String",
+     "type": "INPUT_STRING",
+     "bl_idname": "FunctionNodeInputString",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "Join Strings",
+         "socket": "Strings"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "string": "alpha"
+    },
+    {
+     "name": "String.002",
+     "label": "",
+     "default_label": "String",
+     "type": "INPUT_STRING",
+     "bl_idname": "FunctionNodeInputString",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "Join Strings",
+         "socket": "Strings"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "string": "be"
+    },
+    {
+     "name": "String Length.004",
+     "label": "",
+     "default_label": "String Length",
+     "type": "STRING_LENGTH",
+     "bl_idname": "FunctionNodeStringLength",
+     "inputs": [
+      {
+       "name": "String",
+       "identifier": "String",
+       "type": "STRING",
+       "links": [
+        {
+         "node": "Join Strings",
+         "socket": "String"
+        }
+       ],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Length",
+       "identifier": "Length",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Store Named Attribute.011",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Store Named Attribute.011",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.010",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "join",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "String Length.004",
+         "socket": "Length"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Group Output",
+         "socket": "Socket_1"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "INT",
+     "domain": "POINT"
+    }
+   ]
+  }
+ ],
+ "expected": {
+  "mesh": {
+   "point": 6,
+   "edge": 5,
+   "face": 0,
+   "corner": 0,
+   "bounds": {
+    "min": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "max": [
+     2.5,
+     1.25,
+     5.0
+    ]
+   },
+   "positionChecksum": 26.25,
+   "attributes": {
+    "len": {
+     "domain": "POINT",
+     "count": 6,
+     "sum": 108.0,
+     "absSum": 108.0
+    },
+    "slice": {
+     "domain": "POINT",
+     "count": 6,
+     "sum": 36.0,
+     "absSum": 36.0
+    },
+    "slice_oob": {
+     "domain": "POINT",
+     "count": 6,
+     "sum": 18.0,
+     "absSum": 18.0
+    },
+    "replace": {
+     "domain": "POINT",
+     "count": 6,
+     "sum": 132.0,
+     "absSum": 132.0
+    },
+    "find_first": {
+     "domain": "POINT",
+     "count": 6,
+     "sum": 30.0,
+     "absSum": 30.0
+    },
+    "find_count": {
+     "domain": "POINT",
+     "count": 6,
+     "sum": 12.0,
+     "absSum": 12.0
+    },
+    "find_none": {
+     "domain": "POINT",
+     "count": 6,
+     "sum": 0.0,
+     "absSum": 0.0
+    },
+    "starts": {
+     "domain": "POINT",
+     "count": 6,
+     "sum": 6.0,
+     "absSum": 6.0
+    },
+    "ends": {
+     "domain": "POINT",
+     "count": 6,
+     "sum": 6.0,
+     "absSum": 6.0
+    },
+    "contains": {
+     "domain": "POINT",
+     "count": 6,
+     "sum": 6.0,
+     "absSum": 6.0
+    },
+    "nstarts": {
+     "domain": "POINT",
+     "count": 6,
+     "sum": 0.0,
+     "absSum": 0.0
+    },
+    "join": {
+     "domain": "POINT",
+     "count": 6,
+     "sum": 174.0,
+     "absSum": 174.0
+    }
+   }
+  },
+  "pointcloud": null,
+  "curves": null,
+  "instances": null
+ }
+}

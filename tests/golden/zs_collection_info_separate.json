@@ -1,0 +1,363 @@
+{
+ "name": "zs_collection_info_separate",
+ "blender_version": "5.1.1",
+ "tolerance": {},
+ "trees": [
+  {
+   "name": "zs_collection_info_separate",
+   "bl_idname": "GeometryNodeTree",
+   "interface": [
+    {
+     "name": "Geometry",
+     "identifier": "Socket_1",
+     "in_out": "OUTPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false
+    },
+    {
+     "name": "Geometry",
+     "identifier": "Socket_0",
+     "in_out": "INPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false
+    }
+   ],
+   "nodes": [
+    {
+     "name": "Group Input",
+     "label": "",
+     "default_label": "Group Input",
+     "type": "GROUP_INPUT",
+     "bl_idname": "NodeGroupInput",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_0",
+       "type": "GEOMETRY",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      -400.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Group Output",
+     "label": "",
+     "default_label": "Group Output",
+     "type": "GROUP_OUTPUT",
+     "bl_idname": "NodeGroupOutput",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_1",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Collection Info",
+         "socket": "Instances"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [],
+     "location": [
+      400.0,
+      0.0
+     ],
+     "mute": false,
+     "is_active_output": true
+    },
+    {
+     "name": "Collection Info",
+     "label": "",
+     "default_label": "Collection Info",
+     "type": "COLLECTION_INFO",
+     "bl_idname": "GeometryNodeCollectionInfo",
+     "inputs": [
+      {
+       "name": "Collection",
+       "identifier": "Collection",
+       "type": "COLLECTION",
+       "links": [],
+       "value": "zs_coll_sep",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Separate Children",
+       "identifier": "Separate Children",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Reset Children",
+       "identifier": "Reset Children",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Instances",
+       "identifier": "Instances",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Group Output",
+         "socket": "Socket_1"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "transform_space": "ORIGINAL"
+    }
+   ]
+  },
+  {
+   "name": "__scene__",
+   "bl_idname": "Scene",
+   "nodes": [],
+   "scene": {
+    "frame": 1,
+    "frame_start": 1,
+    "frame_end": 250,
+    "fps": 24.0,
+    "camera": null,
+    "self_object": "zs_collection_info_separate",
+    "is_viewport": true,
+    "resolution_x": 1920,
+    "resolution_y": 1080,
+    "pixel_aspect_x": 1.0,
+    "pixel_aspect_y": 1.0,
+    "objects": {
+     "zs_collection_info_separate": {
+      "name": "zs_collection_info_separate",
+      "type": "MESH",
+      "matrix": [
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     },
+     "zs_b_sep": {
+      "name": "zs_b_sep",
+      "type": "MESH",
+      "matrix": [
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0,
+       0.0,
+       2.0,
+       0.0,
+       0.0,
+       1.0
+      ],
+      "mesh": {
+       "positions": [
+        -0.5,
+        -0.5,
+        0.0,
+        0.5,
+        -0.5,
+        0.0,
+        0.5,
+        0.5,
+        0.0,
+        -0.5,
+        0.5,
+        0.0
+       ],
+       "faceSizes": [
+        4
+       ],
+       "cornerVerts": [
+        0,
+        1,
+        2,
+        3
+       ],
+       "edges": [
+        0,
+        3,
+        0,
+        1,
+        1,
+        2,
+        2,
+        3
+       ]
+      }
+     },
+     "zs_a_sep": {
+      "name": "zs_a_sep",
+      "type": "MESH",
+      "matrix": [
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0,
+       0.0,
+       -1.0,
+       1.0,
+       0.0,
+       1.0
+      ],
+      "mesh": {
+       "positions": [
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        2.0,
+        0.5
+       ],
+       "faceSizes": [
+        3
+       ],
+       "cornerVerts": [
+        0,
+        1,
+        2
+       ],
+       "edges": [
+        0,
+        2,
+        0,
+        1,
+        1,
+        2
+       ]
+      }
+     }
+    },
+    "collections": {
+     "Collection": {
+      "name": "Collection",
+      "objects": [],
+      "children": [],
+      "instance_offset": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "zs_coll": {
+      "name": "zs_coll",
+      "objects": [],
+      "children": [],
+      "instance_offset": [
+       0.5,
+       0.0,
+       0.0
+      ]
+     },
+     "zs_coll_sep": {
+      "name": "zs_coll_sep",
+      "objects": [
+       "zs_b_sep",
+       "zs_a_sep"
+      ],
+      "children": [],
+      "instance_offset": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "expected": {
+  "mesh": null,
+  "pointcloud": null,
+  "curves": null,
+  "instances": {
+   "count": 2,
+   "references": 2
+  }
+ }
+}

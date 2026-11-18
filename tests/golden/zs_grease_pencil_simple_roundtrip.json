@@ -1,0 +1,410 @@
+{
+ "name": "zs_grease_pencil_simple_roundtrip",
+ "blender_version": "5.1.1",
+ "tolerance": {},
+ "trees": [
+  {
+   "name": "zs_grease_pencil_simple_roundtrip",
+   "bl_idname": "GeometryNodeTree",
+   "interface": [
+    {
+     "name": "Geometry",
+     "identifier": "Socket_1",
+     "in_out": "OUTPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false
+    },
+    {
+     "name": "Geometry",
+     "identifier": "Socket_0",
+     "in_out": "INPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false
+    }
+   ],
+   "nodes": [
+    {
+     "name": "Group Input",
+     "label": "",
+     "default_label": "Group Input",
+     "type": "GROUP_INPUT",
+     "bl_idname": "NodeGroupInput",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_0",
+       "type": "GEOMETRY",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      -400.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Group Output",
+     "label": "",
+     "default_label": "Group Output",
+     "type": "GROUP_OUTPUT",
+     "bl_idname": "NodeGroupOutput",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_1",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Grease Pencil to Curves",
+         "socket": "Curves"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [],
+     "location": [
+      400.0,
+      0.0
+     ],
+     "mute": false,
+     "is_active_output": true
+    },
+    {
+     "name": "Curve Circle",
+     "label": "",
+     "default_label": "Curve Circle",
+     "type": "CURVE_PRIMITIVE_CIRCLE",
+     "bl_idname": "GeometryNodeCurvePrimitiveCircle",
+     "inputs": [
+      {
+       "name": "Resolution",
+       "identifier": "Resolution",
+       "type": "INT",
+       "links": [],
+       "value": 6,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Point 1",
+       "identifier": "Point 1",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        -1.0,
+        0.0,
+        0.0
+       ],
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Point 2",
+       "identifier": "Point 2",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        1.0,
+        0.0
+       ],
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Point 3",
+       "identifier": "Point 3",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Radius",
+       "identifier": "Radius",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Curve",
+       "identifier": "Curve",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Curves to Grease Pencil",
+         "socket": "Curves"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Center",
+       "identifier": "Center",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "mode": "RADIUS"
+    },
+    {
+     "name": "Curves to Grease Pencil",
+     "label": "",
+     "default_label": "Curves to Grease Pencil",
+     "type": "CURVES_TO_GREASE_PENCIL",
+     "bl_idname": "GeometryNodeCurvesToGreasePencil",
+     "inputs": [
+      {
+       "name": "Curves",
+       "identifier": "Curves",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Curve Circle",
+         "socket": "Curve"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Instances as Layers",
+       "identifier": "Instances as Layers",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Grease Pencil",
+       "identifier": "Grease Pencil",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Grease Pencil to Curves",
+         "socket": "Grease Pencil"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Grease Pencil to Curves",
+     "label": "",
+     "default_label": "Grease Pencil to Curves",
+     "type": "GREASE_PENCIL_TO_CURVES",
+     "bl_idname": "GeometryNodeGreasePencilToCurves",
+     "inputs": [
+      {
+       "name": "Grease Pencil",
+       "identifier": "Grease Pencil",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Curves to Grease Pencil",
+         "socket": "Grease Pencil"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Layers as Instances",
+       "identifier": "Layers as Instances",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Curves",
+       "identifier": "Curves",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Group Output",
+         "socket": "Socket_1"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    }
+   ]
+  },
+  {
+   "name": "__scene__",
+   "bl_idname": "Scene",
+   "nodes": [],
+   "scene": {
+    "frame": 1,
+    "frame_start": 1,
+    "frame_end": 250,
+    "fps": 24.0,
+    "camera": null,
+    "self_object": "zs_grease_pencil_simple_roundtrip",
+    "is_viewport": true,
+    "resolution_x": 1920,
+    "resolution_y": 1080,
+    "pixel_aspect_x": 1.0,
+    "pixel_aspect_y": 1.0,
+    "objects": {
+     "zs_grease_pencil_simple_roundtrip": {
+      "name": "zs_grease_pencil_simple_roundtrip",
+      "type": "MESH",
+      "matrix": [
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     }
+    },
+    "collections": {
+     "Collection": {
+      "name": "Collection",
+      "objects": [],
+      "children": [],
+      "instance_offset": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "expected": {
+  "mesh": null,
+  "pointcloud": null,
+  "curves": null,
+  "instances": {
+   "count": 1,
+   "references": 1
+  }
+ }
+}

@@ -1,0 +1,1084 @@
+{
+ "name": "mo_subsurf_in_instances",
+ "blender_version": "5.1.1",
+ "tolerance": {},
+ "trees": [
+  {
+   "name": "mo_subsurf_in_instances",
+   "bl_idname": "GeometryNodeTree",
+   "interface": [
+    {
+     "name": "Geometry",
+     "identifier": "Socket_1",
+     "in_out": "OUTPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false
+    },
+    {
+     "name": "Geometry",
+     "identifier": "Socket_0",
+     "in_out": "INPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false
+    }
+   ],
+   "nodes": [
+    {
+     "name": "Group Input",
+     "label": "",
+     "default_label": "Group Input",
+     "type": "GROUP_INPUT",
+     "bl_idname": "NodeGroupInput",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_0",
+       "type": "GEOMETRY",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      -400.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Group Output",
+     "label": "",
+     "default_label": "Group Output",
+     "type": "GROUP_OUTPUT",
+     "bl_idname": "NodeGroupOutput",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_1",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Set Position",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [],
+     "location": [
+      400.0,
+      0.0
+     ],
+     "mute": false,
+     "is_active_output": true
+    },
+    {
+     "name": "Mesh Line",
+     "label": "",
+     "default_label": "Mesh Line",
+     "type": "MESH_PRIMITIVE_LINE",
+     "bl_idname": "GeometryNodeMeshLine",
+     "inputs": [
+      {
+       "name": "Count",
+       "identifier": "Count",
+       "type": "INT",
+       "links": [],
+       "value": 4,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Resolution",
+       "identifier": "Resolution",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.0,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Start Location",
+       "identifier": "Start Location",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Offset",
+       "identifier": "Offset",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Mesh",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Instance on Points",
+         "socket": "Points"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "mode": "OFFSET",
+     "count_mode": "TOTAL"
+    },
+    {
+     "name": "Cone",
+     "label": "",
+     "default_label": "Cone",
+     "type": "MESH_PRIMITIVE_CONE",
+     "bl_idname": "GeometryNodeMeshCone",
+     "inputs": [
+      {
+       "name": "Vertices",
+       "identifier": "Vertices",
+       "type": "INT",
+       "links": [],
+       "value": 4,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Side Segments",
+       "identifier": "Side Segments",
+       "type": "INT",
+       "links": [],
+       "value": 1,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Fill Segments",
+       "identifier": "Fill Segments",
+       "type": "INT",
+       "links": [],
+       "value": 1,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Radius Top",
+       "identifier": "Radius Top",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Radius Bottom",
+       "identifier": "Radius Bottom",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.30000001192092896,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Depth",
+       "identifier": "Depth",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Mesh",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Instance on Points",
+         "socket": "Instance"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Top",
+       "identifier": "Top",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Bottom",
+       "identifier": "Bottom",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Side",
+       "identifier": "Side",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "UV Map",
+       "identifier": "UV Map",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "fill_type": "NGON"
+    },
+    {
+     "name": "Index",
+     "label": "",
+     "default_label": "Index",
+     "type": "INDEX",
+     "bl_idname": "GeometryNodeInputIndex",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Index",
+       "identifier": "Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Combine XYZ",
+         "socket": "Y"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Combine XYZ",
+     "label": "",
+     "default_label": "Combine XYZ",
+     "type": "COMBXYZ",
+     "bl_idname": "ShaderNodeCombineXYZ",
+     "inputs": [
+      {
+       "name": "X",
+       "identifier": "X",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.30000001192092896,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Y",
+       "identifier": "Y",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Z",
+       "identifier": "Z",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.20000000298023224,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Vector",
+       "identifier": "Vector",
+       "type": "VECTOR",
+       "links": [
+        {
+         "node": "Instance on Points",
+         "socket": "Rotation"
+        }
+       ],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Instance on Points",
+     "label": "",
+     "default_label": "Instance on Points",
+     "type": "INSTANCE_ON_POINTS",
+     "bl_idname": "GeometryNodeInstanceOnPoints",
+     "inputs": [
+      {
+       "name": "Points",
+       "identifier": "Points",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Mesh Line",
+         "socket": "Mesh"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Instance",
+       "identifier": "Instance",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Cone",
+         "socket": "Mesh"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Pick Instance",
+       "identifier": "Pick Instance",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Instance Index",
+       "identifier": "Instance Index",
+       "type": "INT",
+       "links": [],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Rotation",
+       "identifier": "Rotation",
+       "type": "ROTATION",
+       "links": [
+        {
+         "node": "Combine XYZ",
+         "socket": "Vector"
+        }
+       ],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Scale",
+       "identifier": "Scale",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        1.0,
+        2.0,
+        0.5
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Instances",
+       "identifier": "Instances",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Subdivision Surface",
+         "socket": "Mesh"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Subdivision Surface",
+     "label": "",
+     "default_label": "Subdivision Surface",
+     "type": "SUBDIVISION_SURFACE",
+     "bl_idname": "GeometryNodeSubdivisionSurface",
+     "inputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Mesh",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Instance on Points",
+         "socket": "Instances"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Level",
+       "identifier": "Level",
+       "type": "INT",
+       "links": [],
+       "value": 1,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Edge Crease",
+       "identifier": "Edge Crease",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Vertex Crease",
+       "identifier": "Vertex Crease",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Limit Surface",
+       "identifier": "Limit Surface",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "UV Smooth",
+       "identifier": "UV Smooth",
+       "type": "MENU",
+       "links": [],
+       "value": "Keep Boundaries",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Boundary Smooth",
+       "identifier": "Boundary Smooth",
+       "type": "MENU",
+       "links": [],
+       "value": "All",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Mesh",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Realize Instances",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Realize Instances",
+     "label": "",
+     "default_label": "Realize Instances",
+     "type": "REALIZE_INSTANCES",
+     "bl_idname": "GeometryNodeRealizeInstances",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Subdivision Surface",
+         "socket": "Mesh"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Realize All",
+       "identifier": "Realize All",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Depth",
+       "identifier": "Depth",
+       "type": "INT",
+       "links": [],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Set Position",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "realize_to_point_domain": false
+    },
+    {
+     "name": "Position",
+     "label": "",
+     "default_label": "Position",
+     "type": "POSITION",
+     "bl_idname": "GeometryNodeInputPosition",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Position",
+       "identifier": "Position",
+       "type": "VECTOR",
+       "links": [
+        {
+         "node": "Vector Math",
+         "socket": "Vector"
+        }
+       ],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Index.001",
+     "label": "",
+     "default_label": "Index",
+     "type": "INDEX",
+     "bl_idname": "GeometryNodeInputIndex",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Index",
+       "identifier": "Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Math",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Math",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.001",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.10000000149011612,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Vector Math",
+         "socket": "Scale"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Vector Math",
+     "label": "",
+     "default_label": "Vector Math",
+     "type": "VECT_MATH",
+     "bl_idname": "ShaderNodeVectorMath",
+     "inputs": [
+      {
+       "name": "Vector",
+       "identifier": "Vector",
+       "type": "VECTOR",
+       "links": [
+        {
+         "node": "Position",
+         "socket": "Position"
+        }
+       ],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Vector",
+       "identifier": "Vector_001",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Vector",
+       "identifier": "Vector_002",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Scale",
+       "identifier": "Scale",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math",
+         "socket": "Value"
+        }
+       ],
+       "value": 1.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Vector",
+       "identifier": "Vector",
+       "type": "VECTOR",
+       "links": [
+        {
+         "node": "Set Position",
+         "socket": "Offset"
+        }
+       ],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "SCALE"
+    },
+    {
+     "name": "Set Position",
+     "label": "",
+     "default_label": "Set Position",
+     "type": "SET_POSITION",
+     "bl_idname": "GeometryNodeSetPosition",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Realize Instances",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Position",
+       "identifier": "Position",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Offset",
+       "identifier": "Offset",
+       "type": "VECTOR",
+       "links": [
+        {
+         "node": "Vector Math",
+         "socket": "Vector"
+        }
+       ],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Group Output",
+         "socket": "Socket_1"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    }
+   ]
+  }
+ ],
+ "expected": {
+  "mesh": {
+   "point": 72,
+   "edge": 128,
+   "face": 64,
+   "corner": 256,
+   "bounds": {
+    "min": [
+     -0.239,
+     -1.6706,
+     -1.6298
+    ],
+    "max": [
+     24.7417,
+     1.1821,
+     0.7347
+    ]
+   },
+   "positionChecksum": 653.9854
+  },
+  "pointcloud": null,
+  "curves": null,
+  "instances": null
+ }
+}

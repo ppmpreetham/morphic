@@ -102,9 +102,13 @@ function buildAdjacency(state: GeoState): MeshAdjacency {
   const edgeLookup = new Map<string, number>()
   const edgeKey = (a: number, b: number) => (a < b ? `${a}:${b}` : `${b}:${a}`)
 
+  // Existing edges must be found when walking face loops, otherwise faces would
+  // reference phantom edges.
+  const existingEdges = new Map<string, number>()
   for (let edgeIndex = 0; edgeIndex < adj.edgeCount; edgeIndex += 1) {
     const a = adj.edgePoints[edgeIndex * 2] ?? 0
     const b = adj.edgePoints[edgeIndex * 2 + 1] ?? 0
+    if (!existingEdges.has(edgeKey(a, b))) existingEdges.set(edgeKey(a, b), edgeIndex)
     if (a < adj.pointCount && b < adj.pointCount) {
       push(adj.edgesOfPoint, a, edgeIndex)
       if (a !== b) {
@@ -136,7 +140,7 @@ function buildAdjacency(state: GeoState): MeshAdjacency {
         continue
       }
       const key = edgeKey(a, b)
-      let edgeIndex = edgeLookup.get(key)
+      let edgeIndex = existingEdges.get(key) ?? edgeLookup.get(key)
       if (edgeIndex === undefined) {
         edgeIndex = adj.edgeCount + edgeLookup.size
         edgeLookup.set(key, edgeIndex)

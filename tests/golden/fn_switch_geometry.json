@@ -1,0 +1,489 @@
+{
+ "name": "fn_switch_geometry",
+ "blender_version": "5.1.1",
+ "tolerance": {},
+ "trees": [
+  {
+   "name": "fn_switch_geometry",
+   "bl_idname": "GeometryNodeTree",
+   "interface": [
+    {
+     "name": "Geometry",
+     "identifier": "Socket_1",
+     "in_out": "OUTPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false
+    },
+    {
+     "name": "Geometry",
+     "identifier": "Socket_0",
+     "in_out": "INPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false
+    }
+   ],
+   "nodes": [
+    {
+     "name": "Group Input",
+     "label": "",
+     "default_label": "Group Input",
+     "type": "GROUP_INPUT",
+     "bl_idname": "NodeGroupInput",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_0",
+       "type": "GEOMETRY",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      -400.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Group Output",
+     "label": "",
+     "default_label": "Group Output",
+     "type": "GROUP_OUTPUT",
+     "bl_idname": "NodeGroupOutput",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_1",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Switch.001",
+         "socket": "Output"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [],
+     "location": [
+      400.0,
+      0.0
+     ],
+     "mute": false,
+     "is_active_output": true
+    },
+    {
+     "name": "Cube",
+     "label": "",
+     "default_label": "Cube",
+     "type": "MESH_PRIMITIVE_CUBE",
+     "bl_idname": "GeometryNodeMeshCube",
+     "inputs": [
+      {
+       "name": "Size",
+       "identifier": "Size",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        1.0,
+        2.0,
+        3.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Vertices X",
+       "identifier": "Vertices X",
+       "type": "INT",
+       "links": [],
+       "value": 2,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Vertices Y",
+       "identifier": "Vertices Y",
+       "type": "INT",
+       "links": [],
+       "value": 2,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Vertices Z",
+       "identifier": "Vertices Z",
+       "type": "INT",
+       "links": [],
+       "value": 2,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Mesh",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Switch",
+         "socket": "False"
+        },
+        {
+         "node": "Switch.001",
+         "socket": "True"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "UV Map",
+       "identifier": "UV Map",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Grid",
+     "label": "",
+     "default_label": "Grid",
+     "type": "MESH_PRIMITIVE_GRID",
+     "bl_idname": "GeometryNodeMeshGrid",
+     "inputs": [
+      {
+       "name": "Size X",
+       "identifier": "Size X",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Size Y",
+       "identifier": "Size Y",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Vertices X",
+       "identifier": "Vertices X",
+       "type": "INT",
+       "links": [],
+       "value": 3,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Vertices Y",
+       "identifier": "Vertices Y",
+       "type": "INT",
+       "links": [],
+       "value": 4,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Mesh",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Switch",
+         "socket": "True"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "UV Map",
+       "identifier": "UV Map",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Boolean",
+     "label": "",
+     "default_label": "Boolean",
+     "type": "INPUT_BOOL",
+     "bl_idname": "FunctionNodeInputBool",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Boolean",
+       "identifier": "Boolean",
+       "type": "BOOLEAN",
+       "links": [
+        {
+         "node": "Switch",
+         "socket": "Switch"
+        }
+       ],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "boolean": true
+    },
+    {
+     "name": "Switch",
+     "label": "",
+     "default_label": "Switch",
+     "type": "SWITCH",
+     "bl_idname": "GeometryNodeSwitch",
+     "inputs": [
+      {
+       "name": "Switch",
+       "identifier": "Switch",
+       "type": "BOOLEAN",
+       "links": [
+        {
+         "node": "Boolean",
+         "socket": "Boolean"
+        }
+       ],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "False",
+       "identifier": "False",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Cube",
+         "socket": "Mesh"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "True",
+       "identifier": "True",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Grid",
+         "socket": "Mesh"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Output",
+       "identifier": "Output",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Switch.001",
+         "socket": "False"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "input_type": "GEOMETRY"
+    },
+    {
+     "name": "Switch.001",
+     "label": "",
+     "default_label": "Switch",
+     "type": "SWITCH",
+     "bl_idname": "GeometryNodeSwitch",
+     "inputs": [
+      {
+       "name": "Switch",
+       "identifier": "Switch",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "False",
+       "identifier": "False",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Switch",
+         "socket": "Output"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "True",
+       "identifier": "True",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Cube",
+         "socket": "Mesh"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Output",
+       "identifier": "Output",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Group Output",
+         "socket": "Socket_1"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "input_type": "GEOMETRY"
+    }
+   ]
+  }
+ ],
+ "expected": {
+  "mesh": {
+   "point": 12,
+   "edge": 17,
+   "face": 6,
+   "corner": 24,
+   "bounds": {
+    "min": [
+     -0.5,
+     -0.5,
+     0.0
+    ],
+    "max": [
+     0.5,
+     0.5,
+     0.0
+    ]
+   },
+   "positionChecksum": 0.0
+  },
+  "pointcloud": null,
+  "curves": null,
+  "instances": null
+ }
+}

@@ -9,7 +9,6 @@ import {
   Uint32BufferAttribute,
   Vector3,
 } from "three"
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 import {
   DOMAIN_ORDER,
   type AttributeBuffer,
@@ -24,6 +23,9 @@ import {
   type Vec3,
   type Vec4,
 } from "./types"
+import { joinAny, realizeAll } from "./mesh"
+import { getAdjacency } from "./topology"
+import { adaptAttributeElement } from "./domainAdapt"
 
 type AttributeValue = boolean | number | Vec2 | Vec3 | Vec4
 
@@ -66,10 +68,16 @@ export function cloneGeoState(state: GeoState): GeoState {
   clone.grids = Object.fromEntries(
     Object.entries(state.grids ?? {}).map(([name, grid]) => [name, { ...grid }]),
   )
+  if (state.volume) {
+    // Volume grids are treated as immutable values; operations copy before writing.
+    clone.volume = state.volume.slice()
+  }
   clone.metadata = {
     captured: state.metadata.captured.slice(),
     sourceNodes: state.metadata.sourceNodes.slice(),
     materialName: state.metadata.materialName,
+    materials: state.metadata.materials?.slice(),
+    componentShell: state.metadata.componentShell,
     name: state.metadata.name,
   }
 
@@ -98,6 +106,9 @@ export function cloneGeoState(state: GeoState): GeoState {
       indices: new Uint32Array(state.topology.indices),
       faceOffsets: new Uint32Array(state.topology.faceOffsets),
       cornerPointIndices: new Uint32Array(state.topology.cornerPointIndices),
+      cornerEdgeIndices: state.topology.cornerEdgeIndices
+        ? new Uint32Array(state.topology.cornerEdgeIndices)
+        : undefined,
       edgePointIndices: new Uint32Array(state.topology.edgePointIndices),
     }
   }
@@ -266,24 +277,25 @@ function faceCornerRange(topology: GeometryTopology, faceIndex: number) {
   return { start, end }
 }
 
-function pointCorners(topology: GeometryTopology, pointIndex: number) {
-  const matches: number[] = []
-  for (let cornerIndex = 0; cornerIndex < topology.cornerPointIndices.length; cornerIndex += 1) {
-    if (topology.cornerPointIndices[cornerIndex] === pointIndex) {
-      matches.push(cornerIndex)
-    }
-  }
-  return matches
+// Adjacency lookups use the cached MeshAdjacency (topology.ts); the old linear scans
+// made domain interpolation O(n^2) on large meshes.
+function pointCorners(state: GeoState, pointIndex: number) {
+  return getAdjacency(state).cornersOfPoint[pointIndex] ?? []
 }
 
-function cornerFaceIndex(topology: GeometryTopology, cornerIndex: number) {
-  for (let faceIndex = 0; faceIndex < topology.faceOffsets.length; faceIndex += 1) {
-    const { start, end } = faceCornerRange(topology, faceIndex)
-    if (cornerIndex >= start && cornerIndex < end) {
-      return faceIndex
-    }
+function cornerFaceIndex(state: GeoState, cornerIndex: number) {
+  return getAdjacency(state).cornerFace[cornerIndex] ?? 0
+}
+
+function cornerEdgeIndex(state: GeoState, cornerIndex: number) {
+  const topology = state.topology!
+  if (topology.cornerEdgeIndices && topology.cornerEdgeIndices.length > cornerIndex) {
+    return topology.cornerEdgeIndices[cornerIndex]
   }
-  return 0
+  const adj = getAdjacency(state)
+  const face = adj.cornerFace[cornerIndex] ?? 0
+  const start = adj.faceOffsets[face] ?? 0
+  return adj.edgesOfFace[face]?.[cornerIndex - start] ?? 0
 }
 
 function edgePointRange(topology: GeometryTopology, edgeIndex: number) {
@@ -314,12 +326,20 @@ export function sampleAttribute(
     return null
   }
 
+  // Native meshes: Blender's adapt_mesh_domain rules (bool/int/float mixers), see domainAdapt.ts.
+  if (state.kind === "mesh") {
+    const adapted = adaptAttributeElement(state, attribute, sourceDomain, targetDomain, targetIndex)
+    if (adapted !== null) {
+      return adapted as AttributeValue
+    }
+  }
+
   if (sourceDomain === "point" && targetDomain === "corner") {
     return readAttributeValue(attribute, topology.cornerPointIndices[targetIndex] ?? 0)
   }
 
   if (sourceDomain === "corner" && targetDomain === "point") {
-    const corners = pointCorners(topology, targetIndex)
+    const corners = pointCorners(state, targetIndex)
     return averageValues(
       corners.map((cornerIndex) => readAttributeValue(attribute, cornerIndex)),
       attribute.kind,
@@ -337,15 +357,15 @@ export function sampleAttribute(
   }
 
   if (sourceDomain === "face" && targetDomain === "point") {
-    const corners = pointCorners(topology, targetIndex)
+    const corners = pointCorners(state, targetIndex)
     const values = corners.map((cornerIndex) =>
-      readAttributeValue(attribute, cornerFaceIndex(topology, cornerIndex)),
+      readAttributeValue(attribute, cornerFaceIndex(state, cornerIndex)),
     )
     return averageValues(values, attribute.kind)
   }
 
   if (sourceDomain === "face" && targetDomain === "corner") {
-    return readAttributeValue(attribute, cornerFaceIndex(topology, targetIndex))
+    return readAttributeValue(attribute, cornerFaceIndex(state, targetIndex))
   }
 
   if (sourceDomain === "corner" && targetDomain === "face") {
@@ -366,11 +386,43 @@ export function sampleAttribute(
   }
 
   if (sourceDomain === "edge" && targetDomain === "point") {
+    const edges = getAdjacency(state).edgesOfPoint[targetIndex] ?? []
+    return averageValues(edges.map((edge) => readAttributeValue(attribute, edge)), attribute.kind)
+  }
+
+  if (sourceDomain === "face" && targetDomain === "edge") {
+    const faces = getAdjacency(state).facesOfEdge[targetIndex] ?? []
+    return averageValues(faces.map((face) => readAttributeValue(attribute, face)), attribute.kind)
+  }
+
+  if (sourceDomain === "edge" && targetDomain === "face") {
+    const { start, end } = faceCornerRange(topology, targetIndex)
     const values: AttributeValue[] = []
-    for (let edgeIndex = 0; edgeIndex < state.domains.edge.count; edgeIndex += 1) {
-      const [a, b] = edgePointRange(topology, edgeIndex)
-      if (a === targetIndex || b === targetIndex) {
-        values.push(readAttributeValue(attribute, edgeIndex))
+    for (let corner = start; corner < end; corner += 1) {
+      values.push(readAttributeValue(attribute, cornerEdgeIndex(state, corner)))
+    }
+    return averageValues(values, attribute.kind)
+  }
+
+  if (sourceDomain === "edge" && targetDomain === "corner") {
+    // Blender mixes the corner's own edge and the previous corner's edge.
+    const face = cornerFaceIndex(state, targetIndex)
+    const { start, end } = faceCornerRange(topology, face)
+    const previous = targetIndex === start ? end - 1 : targetIndex - 1
+    return averageValues(
+      [readAttributeValue(attribute, cornerEdgeIndex(state, targetIndex)), readAttributeValue(attribute, cornerEdgeIndex(state, previous))],
+      attribute.kind,
+    )
+  }
+
+  if (sourceDomain === "corner" && targetDomain === "edge") {
+    const [a, b] = edgePointRange(topology, targetIndex)
+    const values: AttributeValue[] = []
+    for (const face of getAdjacency(state).facesOfEdge[targetIndex] ?? []) {
+      const { start, end } = faceCornerRange(topology, face)
+      for (let corner = start; corner < end; corner += 1) {
+        const vert = topology.cornerPointIndices[corner]
+        if (vert === a || vert === b) values.push(readAttributeValue(attribute, corner))
       }
     }
     return averageValues(values, attribute.kind)
@@ -1022,15 +1074,9 @@ export function composeTransformMatrix(translation: Vec3, rotationEuler: Vec3, s
   const matrix = new Matrix4()
   matrix.compose(
     new Vector3(...translation),
-    new Quaternion().setFromEuler(new Euler(...rotationEuler, "XYZ")),
+    new Quaternion().setFromEuler(new Euler(...rotationEuler, "ZYX") /* Blender EulerXYZ = Rz*Ry*Rx */),
     new Vector3(...scale),
   )
-  return matrix
-}
-
-function matrixFromAttribute(attribute: AttributeBuffer, index: number) {
-  const matrix = new Matrix4()
-  matrix.fromArray(attribute.data as Float32Array, index * 16)
   return matrix
 }
 
@@ -1038,45 +1084,11 @@ export function realizeInstances(state: GeoState): GeoState {
   if (state.kind !== "instances") {
     return cloneGeoState(state)
   }
-
-  const transformAttribute = state.domains.instance.attributes.transform
-  const referenceAttribute = state.domains.instance.attributes.reference_index
-  if (!transformAttribute || !referenceAttribute) {
-    return createEmptyGeoState(`${state.label} Realized`)
-  }
-
-  const geometries: BufferGeometry[] = []
-  for (let instanceIndex = 0; instanceIndex < state.domains.instance.count; instanceIndex += 1) {
-    const referenceIndex = Number(referenceAttribute.data[instanceIndex] ?? 0)
-    const reference = state.references[referenceIndex]
-    if (!reference) {
-      continue
-    }
-
-    const geometry = toThreeGeometry(reference.geometry).clone()
-    geometry.applyMatrix4(matrixFromAttribute(transformAttribute, instanceIndex))
-    geometries.push(geometry)
-  }
-
-  if (geometries.length === 0) {
-    return createEmptyGeoState(`${state.label} Realized`)
-  }
-
-  const merged = mergeGeometries(geometries, false) ?? geometries[0]
-  return fromThreeGeometry(`${state.label} Realized`, merged)
+  return realizeAll(state)
 }
 
 export function mergeStates(label: string, states: GeoState[]) {
-  const geometries = states
-    .map((state) => toThreeGeometry(state))
-    .filter((geometry) => geometry.getAttribute("position") !== undefined)
-
-  if (geometries.length === 0) {
-    return createEmptyGeoState(label)
-  }
-
-  const merged = mergeGeometries(geometries, false) ?? geometries[0]
-  return fromThreeGeometry(label, merged)
+  return joinAny(label, states)
 }
 
 export function createCubeGeometry(label: string, size: Vec3) {

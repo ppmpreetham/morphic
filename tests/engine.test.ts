@@ -21,8 +21,9 @@ describe("mesh primitives", () => {
       outputNode(),
     ])
     const summary = summarize(result.geometry)
+    // Blender's cube: 8 verts, 6 quads.
     expect(summary.domains.point).toBe(8)
-    expect(summary.domains.face).toBe(12)
+    expect(summary.domains.face).toBe(6)
     expect(summary.bounds.min).toEqual([-0.5, -0.5, -0.5])
     expect(summary.bounds.max).toEqual([0.5, 0.5, 0.5])
   })
@@ -50,7 +51,8 @@ describe("mesh primitives", () => {
       { type: "MESH_PRIMITIVE_CIRCLE", fill_type: "NGON", inputs: { Vertices: { value: 8 }, Radius: { value: 1 } } },
       outputNode(),
     ])
-    expect(filled.geometry.domains.face.count).toBe(8)
+    // NGON fill is a single n-gon face in Blender.
+    expect(filled.geometry.domains.face.count).toBe(1)
   })
 
   it("creates a line with count points", () => {
@@ -214,7 +216,7 @@ describe("geometry operators", () => {
       outputNode(),
     ])
     const summary = summarize(result.geometry)
-    expect(summary.domains.face).toBe(12)
+    expect(summary.domains.face).toBe(6)
     expect(summary.positionChecksum).toBeCloseTo(summarize(
       run([{ type: "MESH_PRIMITIVE_CUBE", name: "C" }, outputNode()]).geometry,
     ).positionChecksum)
@@ -260,7 +262,7 @@ describe("geometry operators", () => {
     void result
   })
 
-  it("triangulates without changing triangle meshes", () => {
+  it("triangulates quads into two triangles each", () => {
     const before = summarize(run([{ type: "MESH_PRIMITIVE_CUBE", name: "C" }, outputNode()]).geometry)
     const after = summarize(
       run([
@@ -269,7 +271,8 @@ describe("geometry operators", () => {
         outputNode(),
       ]).geometry,
     )
-    expect(after.domains).toEqual(before.domains)
+    expect(before.domains).toEqual({ point: 8, edge: 12, face: 6, corner: 24, instance: 0 })
+    expect(after.domains).toEqual({ point: 8, edge: 18, face: 12, corner: 36, instance: 0 })
   })
 
   it("subdivides each face into four", () => {
@@ -343,7 +346,7 @@ describe("instances", () => {
     const summary = summarize(result.geometry)
     expect(summary.kind).toBe("mesh")
     expect(summary.domains.point).toBe(32)
-    expect(summary.domains.face).toBe(48)
+    expect(summary.domains.face).toBe(24)
   })
 
   it("translates every instance by the field offset", () => {
@@ -419,7 +422,7 @@ describe("curves", () => {
     expect(result.unsupportedNodes).toHaveLength(0)
   })
 
-  it("converts a circle curve to a tube mesh", () => {
+  it("converts a circle curve without profile to a wire mesh (Blender behavior)", () => {
     const result = run([
       { type: "CURVE_PRIMITIVE_CIRCLE", inputs: { Resolution: { value: 12 }, Radius: { value: 1 } } },
       { type: "CURVE_TO_MESH", inputs: { Curve: { links: [["CURVE_PRIMITIVE_CIRCLE", "Curve"]] }, "Profile Curve": {}, Scale: { value: 0.2 }, "Fill Caps": { value: false } } },
@@ -427,7 +430,10 @@ describe("curves", () => {
     ])
     const summary = summarize(result.geometry)
     expect(summary.kind).toBe("mesh")
-    expect(summary.domains.face).toBeGreaterThan(0)
+    // Blender's curve_to_wire_mesh: one vertex and edge per evaluated point, no faces.
+    expect(summary.domains.point).toBe(12)
+    expect(summary.domains.edge).toBe(12)
+    expect(summary.domains.face).toBe(0)
   })
 
   it("fills a closed curve into a surface", () => {
@@ -474,12 +480,13 @@ describe("topology inputs", () => {
         },
       },
       { type: "JOIN_GEOMETRY", name: "Joined", inputs: { Geometry: { ...geometry(), links: [["A", "Mesh"], ["MoveB", "Geometry"]] } } },
-      { type: "SEPARATE_COMPONENTS", inputs: { Geometry: link("Joined", "Geometry") } },
+      // Blender's Separate Components splits by component type: both cubes stay one mesh.
+      { type: "SEPARATE_COMPONENTS", inputs: { Geometry: link("Joined", "Geometry") }, outputs: [["Mesh"]] },
       outputNode(),
     ])
     const summary = summarize(result.geometry)
-    expect(summary.kind).toBe("instances")
-    expect(summary.domains.instance).toBe(2)
+    expect(summary.kind).toBe("mesh")
+    expect(summary.domains.point).toBe(16)
   })
 
   it("splits geometry into instances by group id", () => {
@@ -512,10 +519,14 @@ describe("grids and volumes", () => {
   it("creates a volume cube grid and extracts active voxels as points", () => {
     const result = run([
       { type: "VOLUME_CUBE", name: "Vol", inputs: { Density: { value: 1 }, Background: { value: 0 }, Min: { value: [-1, -1, -1] }, Max: { value: [1, 1, 1] }, "Resolution X": { value: 8 }, "Resolution Y": { value: 8 }, "Resolution Z": { value: 8 } }, outputs: [["Volume"]] },
-      { type: "GRID_TO_POINTS", name: "G2P", inputs: { Grid: { type: "GEOMETRY", links: [["Vol", "Volume"]] }, Threshold: { value: 0 } } },
+      // Blender needs Get Named Grid to turn the volume's "density" grid into a grid socket value.
+      { type: "GET_NAMED_GRID", name: "Get", data_type: "FLOAT", inputs: { Volume: { type: "GEOMETRY", links: [["Vol", "Volume"]] }, Name: { value: "density", type: "STRING" }, Remove: { value: true } }, outputs: [["Volume", "GEOMETRY"], ["Grid"]] },
+      { type: "GRID_TO_POINTS", name: "G2P", inputs: { Grid: { links: [["Get", "Grid"]] } }, outputs: [["Points", "GEOMETRY"]] },
       outputNode(),
     ])
-    expect(summarize(result.geometry).domains.point).toBeGreaterThan(0)
+    // The 8x8x8 block of constant density is stored as a single active tile (copyFromDense),
+    // and Grid to Points emits one point per active tile.
+    expect(summarize(result.geometry).domains.point).toBe(1)
   })
 
   it("offsets an SDF grid away from the surface", () => {
@@ -559,14 +570,18 @@ describe("sampling", () => {
 })
 
 describe("io and misc", () => {
-  it("passes geometry through warning and enable-output nodes", () => {
-    const result = run([
-      { type: "MESH_PRIMITIVE_CUBE", name: "Cube" },
-      { type: "WARNING", inputs: { Show: { value: true }, Message: { value: "test" }, Geometry: { ...geometry(), links: [["Cube", "Mesh"]] } }, outputs: [["Show"]] },
-      { type: "ENABLE_OUTPUT", inputs: { Enable: { value: true }, Value: { ...geometry(), links: [["WARNING", "Geometry"]] } } },
-      outputNode(),
-    ])
-    expect(summarize(result.geometry).domains.point).toBe(8)
+  // Blender's Warning node only outputs its Show boolean; Enable Output passes Value through
+  // when Enable is true and outputs the type's default (empty geometry) otherwise.
+  it("passes geometry through enable-output driven by a warning's Show output", () => {
+    for (const show of [true, false]) {
+      const result = run([
+        { type: "MESH_PRIMITIVE_CUBE", name: "Cube" },
+        { type: "WARNING", name: "Warn", inputs: { Show: { value: show }, Message: { value: "test" } }, outputs: [["Show", "BOOLEAN"]] },
+        { type: "ENABLE_OUTPUT", inputs: { Enable: { value: false, links: [["Warn", "Show"]] }, Value: { ...geometry(), links: [["Cube", "Mesh"]] } }, outputs: [["Value", "GEOMETRY"]] },
+        outputNode(),
+      ])
+      expect(summarize(result.geometry).domains.point).toBe(show ? 8 : 0)
+    }
   })
 
   it("renames the geometry metadata", () => {

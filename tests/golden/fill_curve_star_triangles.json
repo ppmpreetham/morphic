@@ -1,0 +1,284 @@
+{
+ "name": "fill_curve_star_triangles",
+ "blender_version": "5.1.1",
+ "tolerance": {},
+ "trees": [
+  {
+   "name": "fill_curve_star_triangles",
+   "bl_idname": "GeometryNodeTree",
+   "interface": [
+    {
+     "name": "Geometry",
+     "identifier": "Socket_1",
+     "in_out": "OUTPUT",
+     "socket_type": "NodeSocketGeometry"
+    },
+    {
+     "name": "Geometry",
+     "identifier": "Socket_0",
+     "in_out": "INPUT",
+     "socket_type": "NodeSocketGeometry"
+    }
+   ],
+   "nodes": [
+    {
+     "name": "Group Input",
+     "label": "",
+     "default_label": "Group Input",
+     "type": "GROUP_INPUT",
+     "bl_idname": "NodeGroupInput",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_0",
+       "type": "GEOMETRY",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      -400.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Group Output",
+     "label": "",
+     "default_label": "Group Output",
+     "type": "GROUP_OUTPUT",
+     "bl_idname": "NodeGroupOutput",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_1",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Fill Curve",
+         "socket": "Mesh"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [],
+     "location": [
+      400.0,
+      0.0
+     ],
+     "mute": false,
+     "is_active_output": true
+    },
+    {
+     "name": "Star",
+     "label": "",
+     "default_label": "Star",
+     "type": "CURVE_PRIMITIVE_STAR",
+     "bl_idname": "GeometryNodeCurveStar",
+     "inputs": [
+      {
+       "name": "Points",
+       "identifier": "Points",
+       "type": "INT",
+       "links": [],
+       "value": 7,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Inner Radius",
+       "identifier": "Inner Radius",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.6000000238418579,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Outer Radius",
+       "identifier": "Outer Radius",
+       "type": "VALUE",
+       "links": [],
+       "value": 2.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Twist",
+       "identifier": "Twist",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Curve",
+       "identifier": "Curve",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Fill Curve",
+         "socket": "Curve"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Outer Points",
+       "identifier": "Outer Points",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Fill Curve",
+     "label": "",
+     "default_label": "Fill Curve",
+     "type": "FILL_CURVE",
+     "bl_idname": "GeometryNodeFillCurve",
+     "inputs": [
+      {
+       "name": "Curve",
+       "identifier": "Curve",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Star",
+         "socket": "Curve"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Group ID",
+       "identifier": "Group ID",
+       "type": "INT",
+       "links": [],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Mode",
+       "identifier": "Mode",
+       "type": "MENU",
+       "links": [],
+       "value": "Triangles",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Fill Rule",
+       "identifier": "Fill Rule",
+       "type": "MENU",
+       "links": [],
+       "value": "Even-Odd",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Mesh",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Group Output",
+         "socket": "Socket_1"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    }
+   ]
+  }
+ ],
+ "expected": {
+  "mesh": {
+   "point": 14,
+   "edge": 25,
+   "face": 12,
+   "corner": 36,
+   "bounds": {
+    "min": [
+     -1.8019,
+     -1.9499,
+     0.0
+    ],
+    "max": [
+     2.0,
+     1.9499,
+     0.0
+    ]
+   },
+   "positionChecksum": 0.0
+  },
+  "pointcloud": null,
+  "curves": null,
+  "instances": null
+ }
+}

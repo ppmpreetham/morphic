@@ -1,0 +1,14 @@
+FAIL at_raycast_interpolated_float: pointcloud attribute "hp": sum 11.0667 / abs 19.5454, want 11.0375 / 19.5162 | pointcloud attribute "hn": sum 5.9782 / abs 14.6121, want 5.9097 / 14.5436 | pointcloud attribute "hd": sum 12.2034 / abs 12.2034, want 12.1863 / 12.1863 | pointcloud attribute "at": sum 7.6749 / abs 9.5843, want 7.7337 / 9.6430
+FAIL at_raycast_interpolated_float_vector: pointcloud attribute "hp": sum 11.0667 / abs 19.5454, want 11.0375 / 19.5162 | pointcloud attribute "hn": sum 5.9782 / abs 14.6121, want 5.9097 / 14.5436 | pointcloud attribute "hd": sum 12.2034 / abs 12.2034, want 12.1863 / 12.1863 | pointcloud attribute "at": sum 17.5957 / abs 20.8917, want 17.5467 / 20.8427
+FAIL at_raycast_nearest_float: pointcloud attribute "hp": sum 11.0667 / abs 19.5454, want 11.0375 / 19.5162 | pointcloud attribute "hn": sum 5.9782 / abs 14.6121, want 5.9097 / 14.5436 | pointcloud attribute "hd": sum 12.2034 / abs 12.2034, want 12.1863 / 12.1863
+FAIL at_raycast_nearest_float_vector: pointcloud attribute "hp": sum 11.0667 / abs 19.5454, want 11.0375 / 19.5162 | pointcloud attribute "hn": sum 5.9782 / abs 14.6121, want 5.9097 / 14.5436 | pointcloud attribute "hd": sum 12.2034 / abs 12.2034, want 12.1863 / 12.1863
+FAIL at_sample_index_instances: pointcloud attribute "a": sum 0.0000 / abs 0.0000, want 0.0000 / 10.0000
+FAIL at_sample_nearest_corner: pointcloud attribute "a": sum 550.0000 / abs 550.0000, want 770.0000 / 770.0000
+FAIL at_sample_nearest_edge: pointcloud attribute "a": sum 301.0000 / abs 301.0000, want 321.0000 / 321.0000
+FAIL at_sample_nearest_face: pointcloud attribute "a": sum 102.0000 / abs 102.0000, want 168.0000 / 168.0000
+FAIL at_sample_nearest_surface_float: pointcloud attribute "a": sum 7.4606 / abs 10.6308, want 7.4148 / 10.6767
+FAIL at_sample_nearest_surface_float_vector: pointcloud attribute "a": sum 6.0516 / abs 17.2598, want 6.1335 / 17.1337
+FAIL at_sample_nearest_surface_int: pointcloud attribute "a": sum 20.0000 / abs 20.0000, want 19.0000 / 19.0000
+FAIL at_store_quaternion: mesh attribute "a_corner": sum 28.5333 / abs 84.8941, want 43.6535 / 84.8941
+FAIL at_topo_face_planar: mesh attribute "b": sum 74.0000 / abs 74.0000, want 32.0000 / 32.0000
+pass 207 fail 13

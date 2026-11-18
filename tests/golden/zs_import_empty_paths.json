@@ -1,0 +1,587 @@
+{
+ "name": "zs_import_empty_paths",
+ "blender_version": "5.1.1",
+ "tolerance": {},
+ "trees": [
+  {
+   "name": "zs_import_empty_paths",
+   "bl_idname": "GeometryNodeTree",
+   "interface": [
+    {
+     "name": "Geometry",
+     "identifier": "Socket_1",
+     "in_out": "OUTPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false
+    },
+    {
+     "name": "Geometry",
+     "identifier": "Socket_0",
+     "in_out": "INPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false
+    }
+   ],
+   "nodes": [
+    {
+     "name": "Group Input",
+     "label": "",
+     "default_label": "Group Input",
+     "type": "GROUP_INPUT",
+     "bl_idname": "NodeGroupInput",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_0",
+       "type": "GEOMETRY",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      -400.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Group Output",
+     "label": "",
+     "default_label": "Group Output",
+     "type": "GROUP_OUTPUT",
+     "bl_idname": "NodeGroupOutput",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_1",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Join Geometry",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [],
+     "location": [
+      400.0,
+      0.0
+     ],
+     "mute": false,
+     "is_active_output": true
+    },
+    {
+     "name": "Join Geometry",
+     "label": "",
+     "default_label": "Join Geometry",
+     "type": "JOIN_GEOMETRY",
+     "bl_idname": "GeometryNodeJoinGeometry",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Mesh Line",
+         "socket": "Mesh"
+        },
+        {
+         "node": "Import VDB",
+         "socket": "Volume"
+        },
+        {
+         "node": "Import CSV",
+         "socket": "Point Cloud"
+        },
+        {
+         "node": "Import STL",
+         "socket": "Mesh"
+        },
+        {
+         "node": "Import PLY",
+         "socket": "Mesh"
+        },
+        {
+         "node": "Import OBJ",
+         "socket": "Instances"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": true,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Group Output",
+         "socket": "Socket_1"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Import OBJ",
+     "label": "",
+     "default_label": "Import OBJ",
+     "type": "IMPORT_OBJ",
+     "bl_idname": "GeometryNodeImportOBJ",
+     "inputs": [
+      {
+       "name": "Path",
+       "identifier": "Path",
+       "type": "STRING",
+       "links": [],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Instances",
+       "identifier": "Instances",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Join Geometry",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Import PLY",
+     "label": "",
+     "default_label": "Import PLY",
+     "type": "IMPORT_PLY",
+     "bl_idname": "GeometryNodeImportPLY",
+     "inputs": [
+      {
+       "name": "Path",
+       "identifier": "Path",
+       "type": "STRING",
+       "links": [],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Mesh",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Join Geometry",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Import STL",
+     "label": "",
+     "default_label": "Import STL",
+     "type": "IMPORT_STL",
+     "bl_idname": "GeometryNodeImportSTL",
+     "inputs": [
+      {
+       "name": "Path",
+       "identifier": "Path",
+       "type": "STRING",
+       "links": [],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Mesh",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Join Geometry",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Import CSV",
+     "label": "",
+     "default_label": "Import CSV",
+     "type": "GeometryNodeImportCSV",
+     "bl_idname": "GeometryNodeImportCSV",
+     "inputs": [
+      {
+       "name": "Path",
+       "identifier": "Path",
+       "type": "STRING",
+       "links": [],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Delimiter",
+       "identifier": "Delimiter",
+       "type": "STRING",
+       "links": [],
+       "value": ",",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Point Cloud",
+       "identifier": "Point Cloud",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Join Geometry",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Import VDB",
+     "label": "",
+     "default_label": "Import VDB",
+     "type": "GeometryNodeImportVDB",
+     "bl_idname": "GeometryNodeImportVDB",
+     "inputs": [
+      {
+       "name": "Path",
+       "identifier": "Path",
+       "type": "STRING",
+       "links": [],
+       "value": "",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Volume",
+       "identifier": "Volume",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Join Geometry",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Mesh Line",
+     "label": "",
+     "default_label": "Mesh Line",
+     "type": "MESH_PRIMITIVE_LINE",
+     "bl_idname": "GeometryNodeMeshLine",
+     "inputs": [
+      {
+       "name": "Count",
+       "identifier": "Count",
+       "type": "INT",
+       "links": [],
+       "value": 2,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Resolution",
+       "identifier": "Resolution",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.0,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Start Location",
+       "identifier": "Start Location",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Offset",
+       "identifier": "Offset",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Mesh",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Join Geometry",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "mode": "OFFSET",
+     "count_mode": "TOTAL"
+    }
+   ]
+  },
+  {
+   "name": "__scene__",
+   "bl_idname": "Scene",
+   "nodes": [],
+   "scene": {
+    "frame": 1,
+    "frame_start": 1,
+    "frame_end": 250,
+    "fps": 24.0,
+    "camera": null,
+    "self_object": "zs_import_empty_paths",
+    "is_viewport": true,
+    "resolution_x": 1920,
+    "resolution_y": 1080,
+    "pixel_aspect_x": 1.0,
+    "pixel_aspect_y": 1.0,
+    "objects": {
+     "zs_import_empty_paths": {
+      "name": "zs_import_empty_paths",
+      "type": "MESH",
+      "matrix": [
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     }
+    },
+    "collections": {
+     "Collection": {
+      "name": "Collection",
+      "objects": [],
+      "children": [],
+      "instance_offset": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "zs_coll": {
+      "name": "zs_coll",
+      "objects": [],
+      "children": [],
+      "instance_offset": [
+       0.5,
+       0.0,
+       0.0
+      ]
+     },
+     "zs_coll_reset": {
+      "name": "zs_coll_reset",
+      "objects": [],
+      "children": [],
+      "instance_offset": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "zs_coll_sep": {
+      "name": "zs_coll_sep",
+      "objects": [],
+      "children": [],
+      "instance_offset": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "zs_coll_sepr": {
+      "name": "zs_coll_sepr",
+      "objects": [],
+      "children": [],
+      "instance_offset": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "expected": {
+  "mesh": {
+   "point": 2,
+   "edge": 1,
+   "face": 0,
+   "corner": 0,
+   "bounds": {
+    "min": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "max": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "positionChecksum": 1.0
+  },
+  "pointcloud": null,
+  "curves": null,
+  "instances": null
+ }
+}

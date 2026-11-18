@@ -1,6 +1,8 @@
 import {
   startTransition,
   type ChangeEvent,
+  type DragEvent,
+  useCallback,
   useDeferredValue,
   useEffect,
   useEffectEvent,
@@ -8,21 +10,24 @@ import {
   useRef,
   useState,
 } from "react"
-import { PlaneGeometry } from "three"
-import { EngineCanvas, type EngineCanvasRuntimeInputs } from "./components/EngineCanvas"
-import { fromThreeGeometry } from "./engine/geo"
-import { executeNodeTree } from "./engine/graph"
-import { initGpuRoot, uploadGeoStateToGpu, type GpuUploadSnapshot } from "./engine/gpu"
-import { scalarMathOperations } from "./engine/math"
-import { sampleNodeTree } from "./engine/sampleGraph"
-import { DOMAIN_ORDER, type BlenderNodeTree, type GeoState } from "./engine/types"
+import { EngineCanvas } from "./components/EngineCanvas"
+import { ParameterPanel } from "./components/ParameterPanel"
+import { useEvaluation } from "./components/useEvaluation"
+import type { DocumentEvaluation } from "./engine/evaluate"
+import { createEmptyGeoState } from "./engine/geo"
+import { useWebGpuAdapter } from "./components/useWebGpuAdapter"
+import {
+  documentGeometryInput,
+  treeParameters,
+  withParameterValues,
+  type ParameterValue,
+} from "./engine/document"
+import { createGridMesh, geometryComponents } from "./engine/mesh"
+// Default document: a real Blender 5.1 export (tools/blender/export_geometry_nodes.py).
+import scatterRingShowcase from "./engine/samples/scatterRingShowcase.json"
+import { SCENE_TREE_NAME } from "./engine/scene"
+import type { BlenderNodeTree, GeoState } from "./engine/types"
 import "./App.css"
-
-type GpuPanelState =
-  | { status: "loading" }
-  | { status: "ready"; snapshot: GpuUploadSnapshot }
-  | { status: "error"; message: string }
-  | { status: "unsupported"; message: string }
 
 interface ImportedNodeTree extends BlenderNodeTree {
   bl_idname?: string
@@ -43,53 +48,34 @@ const liveInputNodeTypes = new Set([
   "TOOL_MOUSE_POSITION",
   "VIEWPORT_TRANSFORM",
   "VIEWPORT_TRANFORM",
+  "CAMERA_INFO",
+  "GeometryNodeCameraInfo",
 ])
 
-const defaultDocumentTrees: ImportedNodeTree[] = [
-  {
-    ...sampleNodeTree,
-    bl_idname: "GeometryNodeTree",
-  },
-]
-
+const defaultDocumentTrees = scatterRingShowcase as unknown as ImportedNodeTree[]
+const defaultDocumentLabel = "scatter-ring-showcase.json"
 const defaultGraphText = JSON.stringify(defaultDocumentTrees, null, 2)
-
-function formatBytes(bytes: number) {
-  if (bytes < 1024) {
-    return `${bytes} B`
-  }
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`
-  }
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
-}
-
-function countAttributes(geometry: GeoState) {
-  return DOMAIN_ORDER.reduce((count, domain) => {
-    return count + Object.keys(geometry.domains[domain].attributes).length
-  }, 0)
-}
 
 function isImportedNodeTree(value: unknown): value is ImportedNodeTree {
   return Boolean(
     value &&
-    typeof value === "object" &&
-    typeof (value as ImportedNodeTree).name === "string" &&
-    Array.isArray((value as ImportedNodeTree).nodes),
+      typeof value === "object" &&
+      typeof (value as ImportedNodeTree).name === "string" &&
+      Array.isArray((value as ImportedNodeTree).nodes),
   )
 }
 
 function looksLikeRawNodeArray(value: unknown): value is BlenderNodeTree["nodes"] {
   return Boolean(
     Array.isArray(value) &&
-    value.every(
-      (entry) =>
-        entry &&
-        typeof entry === "object" &&
-        typeof (entry as { type?: unknown }).type === "string" &&
-        Array.isArray((entry as { inputs?: unknown[] }).inputs) &&
-        Array.isArray((entry as { outputs?: unknown[] }).outputs),
-    ),
+      value.every(
+        (entry) =>
+          entry &&
+          typeof entry === "object" &&
+          typeof (entry as { type?: unknown }).type === "string" &&
+          Array.isArray((entry as { inputs?: unknown[] }).inputs) &&
+          Array.isArray((entry as { outputs?: unknown[] }).outputs),
+      ),
   )
 }
 
@@ -97,298 +83,149 @@ function normalizeImportedTrees(value: unknown): ImportedNodeTree[] {
   if (isImportedNodeTree(value)) {
     return [value]
   }
-
   if (Array.isArray(value)) {
     if (value.every(isImportedNodeTree)) {
       return value
     }
     if (looksLikeRawNodeArray(value)) {
-      return [
-        {
-          name: "Imported Node Tree",
-          bl_idname: "GeometryNodeTree",
-          nodes: value,
-        },
-      ]
+      return [{ name: "Imported Node Tree", bl_idname: "GeometryNodeTree", nodes: value }]
     }
   }
-
-  if (
-    value &&
-    typeof value === "object" &&
-    Array.isArray((value as { node_groups?: unknown[] }).node_groups)
-  ) {
+  if (value && typeof value === "object" && Array.isArray((value as { node_groups?: unknown[] }).node_groups)) {
     return normalizeImportedTrees((value as { node_groups: unknown[] }).node_groups)
   }
-
-  throw new Error(
-    "Expected a node-tree object, an array of node trees, or a raw exported nodes array.",
-  )
+  throw new Error("Expected a node tree, an array of node trees, or an exported nodes array.")
 }
 
 function treeUsesLiveInputs(
   tree: BlenderNodeTree,
-  treeRegistry: Map<string, BlenderNodeTree>,
+  registry: Map<string, BlenderNodeTree>,
   visited = new Set<string>(),
 ): boolean {
-  if (visited.has(tree.name)) {
-    return false
-  }
+  if (visited.has(tree.name)) return false
   visited.add(tree.name)
-
   return tree.nodes.some((node) => {
-    if (liveInputNodeTypes.has(node.type)) {
-      return true
-    }
-    if (node.type !== "GROUP") {
-      return false
-    }
-    const childTree =
-      (node.node_tree ? treeRegistry.get(node.node_tree) : null) ??
-      treeRegistry.get(node.name) ??
-      (node.label ? treeRegistry.get(node.label) : undefined)
-    return childTree ? treeUsesLiveInputs(childTree, treeRegistry, visited) : false
+    if (liveInputNodeTypes.has(node.type)) return true
+    if (node.type !== "GROUP") return false
+    const child = (node.node_tree ? registry.get(node.node_tree) : undefined) ?? registry.get(node.name)
+    return child ? treeUsesLiveInputs(child, registry, visited) : false
   })
 }
 
+const numberFormat = new Intl.NumberFormat("en-US")
+const emptyParameterValues: Record<string, ParameterValue> = {}
+const emptyEvaluation: DocumentEvaluation = {
+  geometry: createEmptyGeoState("Empty"),
+  executionOrder: [],
+  unsupportedNodes: [],
+  milliseconds: 0,
+}
+
+/** Short, Blender-statusbar style summary of what the tree produced. */
+function describeGeometry(geometry: GeoState): Array<{ label: string; value: number }> {
+  const rows = new Map<string, number>()
+  const add = (label: string, value: number) => rows.set(label, (rows.get(label) ?? 0) + value)
+  for (const component of geometryComponents(geometry)) {
+    if (component.kind === "mesh") {
+      add("Vertices", component.domains.point.count)
+      add("Edges", component.domains.edge.count)
+      add("Faces", component.domains.face.count)
+    } else if (component.kind === "points") {
+      add("Points", component.domains.point.count)
+    } else if (component.kind === "curve") {
+      add("Curves", component.curves?.length ?? 0)
+      add("Control points", component.domains.point.count)
+    } else if (component.kind === "instances") {
+      add("Instances", component.domains.instance.count)
+    }
+  }
+  return Array.from(rows, ([label, value]) => ({ label, value }))
+}
+
 function App() {
-  const [gpuState, setGpuState] = useState<GpuPanelState>({ status: "loading" })
   const [graphText, setGraphText] = useState(defaultGraphText)
-  const [documentLabel, setDocumentLabel] = useState("sample-node-tree.json")
+  const [documentLabel, setDocumentLabel] = useState(defaultDocumentLabel)
   const [parsedTrees, setParsedTrees] = useState<ImportedNodeTree[]>(defaultDocumentTrees)
   const [selectedTreeName, setSelectedTreeName] = useState(defaultDocumentTrees[0]?.name ?? "")
   const [parseError, setParseError] = useState<string | null>(null)
-  const [runtimeInputs, setRuntimeInputs] = useState<EngineCanvasRuntimeInputs>({
-    timeSeconds: 0,
-    frame: 0,
-    activeCamera: {
-      location: [8, 7, 10],
-      rotation: [0, 0, 0],
-      scale: [1, 1, 1],
-      matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 8, 7, 10, 1],
-    },
-    mousePosition: {
-      x: 0,
-      y: 0,
-      regionWidth: 1,
-      regionHeight: 1,
-    },
-    mouseRay: {
-      origin: [8, 7, 10],
-      direction: [-0.52, -0.4, -0.75],
-    },
-    viewport: {
-      projection: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
-      view: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
-      isOrthographic: false,
-    },
-  })
+  const [editorOpen, setEditorOpen] = useState(false)
+  const [dragActive, setDragActive] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const gpuRootPromiseRef = useRef<ReturnType<typeof initGpuRoot> | null>(null)
+  const dragDepth = useRef(0)
   const deferredGraphText = useDeferredValue(graphText)
+  const webGpu = useWebGpuAdapter()
 
-  const defaultGeometryInput = useMemo(() => {
-    const plane = new PlaneGeometry(6, 6, 48, 48).rotateX(-Math.PI / 2)
-    const input = fromThreeGeometry("Group Input Preview", plane)
-    plane.dispose()
-    return input
-  }, [])
+  // The mesh the modifier received in Blender (written by the add-on), or a stand-in
+  // 6x6 grid in Blender's XY plane for documents that don't carry one.
+  const fallbackGeometryInput = useMemo(() => createGridMesh("Group Input", 49, 49, 6, 6), [])
+  const defaultGeometryInput = useMemo(
+    () => documentGeometryInput(parsedTrees) ?? fallbackGeometryInput,
+    [parsedTrees, fallbackGeometryInput],
+  )
 
-  const treeRegistry = useMemo(
-    () => new Map(parsedTrees.map((tree) => [tree.name, tree])),
+  const treeRegistry = useMemo(() => new Map(parsedTrees.map((tree) => [tree.name, tree])), [parsedTrees])
+  // The exporter appends scene data as a "__scene__" entry; it is not a node tree to pick.
+  const nodeTreeList = useMemo(
+    () => parsedTrees.filter((tree) => tree.name !== SCENE_TREE_NAME),
     [parsedTrees],
   )
-
   const activeTree = useMemo(
-    () =>
-      parsedTrees.find((tree) => tree.name === selectedTreeName) ??
-      parsedTrees[0] ??
-      defaultDocumentTrees[0],
-    [parsedTrees, selectedTreeName],
+    () => nodeTreeList.find((tree) => tree.name === selectedTreeName) ?? nodeTreeList[0] ?? defaultDocumentTrees[0],
+    [nodeTreeList, selectedTreeName],
+  )
+  const usesLivePreview = useMemo(() => treeUsesLiveInputs(activeTree, treeRegistry), [activeTree, treeRegistry])
+
+  // Group Input parameters (the modifier panel). Values are kept with the tree they belong to,
+  // so switching trees never applies another tree's values.
+  const parameters = useMemo(() => treeParameters(activeTree), [activeTree])
+  const [parameterState, setParameterState] = useState<{
+    tree: BlenderNodeTree
+    values: Record<string, ParameterValue>
+  } | null>(null)
+  const parameterValues = parameterState?.tree === activeTree ? parameterState.values : emptyParameterValues
+  const evaluatedTree = useMemo(
+    () => withParameterValues(activeTree, parameterValues),
+    [activeTree, parameterValues],
+  )
+  const handleParameterChange = useCallback(
+    (values: Record<string, ParameterValue>) => setParameterState({ tree: activeTree, values }),
+    [activeTree],
   )
 
-  const usesLivePreview = useMemo(
-    () => treeUsesLiveInputs(activeTree, treeRegistry),
-    [activeTree, treeRegistry],
-  )
+  // Evaluation runs in a Web Worker so parameter drags never block the page.
+  const evaluationState = useEvaluation(parsedTrees, activeTree.name, parameterValues)
+  const execution = evaluationState.evaluation ?? emptyEvaluation
 
-  const execution = useMemo(
-    () =>
-      executeNodeTree(activeTree, {
-        geometryInput: defaultGeometryInput,
-        nodeTrees: parsedTrees,
-        timeSeconds: 0,
-        frame: 0,
-        activeCamera: {
-          location: [8, 7, 10],
-          rotation: [0, 0, 0],
-          scale: [1, 1, 1],
-          matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 8, 7, 10, 1],
-        },
-        selfObject: {
-          geometry: defaultGeometryInput,
-        },
-        isViewport: true,
-        mousePosition: {
-          x: 0,
-          y: 0,
-          regionWidth: 1,
-          regionHeight: 1,
-        },
-        mouseRay: {
-          origin: [8, 7, 10],
-          direction: [-0.52, -0.4, -0.75],
-        },
-        viewport: {
-          projection: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
-          view: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
-          isOrthographic: false,
-        },
-      }),
-    [activeTree, defaultGeometryInput, parsedTrees],
-  )
-
-  const applyGpuState = useEffectEvent((nextState: GpuPanelState) => {
+  const applyParsed = useEffectEvent((trees: ImportedNodeTree[]) => {
     startTransition(() => {
-      setGpuState(nextState)
-    })
-  })
-
-  const applyParsedTrees = useEffectEvent((nextTrees: ImportedNodeTree[]) => {
-    startTransition(() => {
-      setParsedTrees(nextTrees)
+      setParsedTrees(trees)
       setParseError(null)
+      if (!trees.some((tree) => tree.name === selectedTreeName)) {
+        setSelectedTreeName(trees[0]?.name ?? "")
+      }
     })
   })
-
-  const applyParseError = useEffectEvent((message: string) => {
-    startTransition(() => {
-      setParseError(message)
-    })
-  })
+  const applyError = useEffectEvent((message: string) => startTransition(() => setParseError(message)))
 
   useEffect(() => {
     try {
-      const parsed = normalizeImportedTrees(JSON.parse(deferredGraphText))
-      if (parsed.length === 0) {
-        throw new Error("The document parsed, but it does not contain any node trees.")
-      }
-      applyParsedTrees(parsed)
+      const trees = normalizeImportedTrees(JSON.parse(deferredGraphText))
+      if (trees.length === 0) throw new Error("The document contains no node trees.")
+      applyParsed(trees)
     } catch (error) {
-      applyParseError(
-        error instanceof Error ? error.message : "The uploaded JSON could not be parsed.",
-      )
+      applyError(error instanceof Error ? error.message : "The JSON could not be parsed.")
     }
   }, [deferredGraphText])
 
   useEffect(() => {
-    let cancelled = false
-
-    applyGpuState({ status: "loading" })
-
-    void (async () => {
-      if (!gpuRootPromiseRef.current) {
-        gpuRootPromiseRef.current = initGpuRoot()
-      }
-
-      const root = await gpuRootPromiseRef.current
-      if (cancelled) {
-        return
-      }
-
-      if (!root) {
-        applyGpuState({
-          status: "unsupported",
-          message:
-            "WebGPU is unavailable in this browser, so the workbench is running in CPU preview mode.",
-        })
-        return
-      }
-
-      try {
-        const snapshot = uploadGeoStateToGpu(root, execution.geometry, execution.selections)
-        if (!cancelled) {
-          applyGpuState({ status: "ready", snapshot })
-        }
-      } catch (error) {
-        if (!cancelled) {
-          applyGpuState({
-            status: "error",
-            message:
-              error instanceof Error
-                ? error.message
-                : "The TypeGPU upload stage failed unexpectedly.",
-          })
-        }
-      }
-    })()
-
-    return () => {
-      cancelled = true
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setEditorOpen(false)
     }
-  }, [execution])
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
 
-  const domainRows = useMemo(
-    () =>
-      DOMAIN_ORDER.map((domain) => {
-        const store = execution.geometry.domains[domain]
-        return {
-          domain,
-          count: store.count,
-          attributes: Object.keys(store.attributes),
-        }
-      }),
-    [execution.geometry],
-  )
-
-  const cards = [
-    {
-      label: "Compiled Nodes",
-      value: execution.executionOrder.length,
-      detail: `${activeTree.nodes.length} in active graph`,
-    },
-    {
-      label: "Math Ops Ready",
-      value: Object.keys(scalarMathOperations).length,
-      detail: "Scalar field runtime",
-    },
-    {
-      label: "Selection Masks",
-      value: execution.selections.length,
-      detail: "Packed as GPU bitfields",
-    },
-    {
-      label: "Captured Attributes",
-      value: execution.geometry.metadata.captured.length,
-      detail: "Stored on Blender domains",
-    },
-  ]
-
-  function handleFormatDocument() {
-    try {
-      const parsed = JSON.parse(graphText)
-      setGraphText(JSON.stringify(parsed, null, 2))
-      setParseError(null)
-    } catch (error) {
-      setParseError(
-        error instanceof Error ? error.message : "The current editor text is not valid JSON.",
-      )
-    }
-  }
-
-  function handleResetDocument() {
-    setDocumentLabel("sample-node-tree.json")
-    setGraphText(defaultGraphText)
-    setSelectedTreeName(defaultDocumentTrees[0]?.name ?? "")
-    setParseError(null)
-  }
-
-  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    if (!file) {
-      return
-    }
-
+  async function loadFile(file: File) {
     try {
       const text = await file.text()
       startTransition(() => {
@@ -397,270 +234,222 @@ function App() {
         setParseError(null)
       })
     } catch (error) {
-      setParseError(error instanceof Error ? error.message : "The selected file could not be read.")
-    } finally {
-      event.target.value = ""
+      setParseError(error instanceof Error ? error.message : "The file could not be read.")
     }
   }
 
+  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    if (file) await loadFile(file)
+    event.target.value = ""
+  }
+
+  function handleDragEnter(event: DragEvent) {
+    if (!event.dataTransfer.types.includes("Files")) return
+    event.preventDefault()
+    dragDepth.current += 1
+    setDragActive(true)
+  }
+  function handleDragLeave() {
+    dragDepth.current = Math.max(0, dragDepth.current - 1)
+    if (dragDepth.current === 0) setDragActive(false)
+  }
+  async function handleDrop(event: DragEvent) {
+    event.preventDefault()
+    dragDepth.current = 0
+    setDragActive(false)
+    const file = event.dataTransfer.files[0]
+    if (file) await loadFile(file)
+  }
+
+  function handleFormat() {
+    try {
+      setGraphText(JSON.stringify(JSON.parse(graphText), null, 2))
+    } catch (error) {
+      setParseError(error instanceof Error ? error.message : "The document is not valid JSON.")
+    }
+  }
+
+  function handleReset() {
+    setDocumentLabel(defaultDocumentLabel)
+    setGraphText(defaultGraphText)
+    setSelectedTreeName(defaultDocumentTrees[0]?.name ?? "")
+    setParseError(null)
+  }
+
+  const stats = describeGeometry(execution.geometry)
+  const unsupported = Array.from(new Set(execution.unsupportedNodes.map((node) => node.type)))
+
   return (
-    <div className="app-shell">
-      <header className="hero-panel panel">
-        <div className="eyebrow">GPU-First Geometry Nodes Runtime</div>
-        <div className="hero-copy">
-          <div>
-            <h1>Morphic</h1>
-            <p className="lede">
-              A clean-room React + Three Fiber + TypeGPU workbench aimed at a Blender Geometry Nodes
-              runtime. This slice compiles exported node JSON, evaluates field closures, stores data
-              in domain-aware `GeoState` buffers, and previews modifier-style graphs against a
-              default input mesh when `Group Input` is the source geometry.
-            </p>
-          </div>
-          <div className="hero-notes">
-            <span className="status status-live">Runtime Foundation</span>
-            <span className="status">Live JSON Editing</span>
-            <span className="status">Blender Export Bridge</span>
-          </div>
+    <div
+      className="app"
+      onDragEnter={handleDragEnter}
+      onDragLeave={handleDragLeave}
+      onDragOver={(event) => event.preventDefault()}
+      onDrop={handleDrop}
+    >
+      <header className="topbar">
+        <div className="brand">
+          <svg aria-hidden="true" className="brand-mark" viewBox="0 0 24 24">
+            <path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4z" />
+            <path d="M12 12 20 7.4M12 12v9.2M12 12 4 7.4" />
+          </svg>
+          <span className="brand-name">Morphic</span>
         </div>
-        <div className="hero-cards">
-          {cards.map((card) => (
-            <article className="stat-card" key={card.label}>
-              <div className="stat-label">{card.label}</div>
-              <div className="stat-value">{card.value}</div>
-              <div className="stat-detail">{card.detail}</div>
-            </article>
-          ))}
+
+        <div className="tree-picker">
+          {nodeTreeList.length > 1 ? (
+            <label className="select">
+              <span className="sr-only">Node tree</span>
+              <select onChange={(event) => setSelectedTreeName(event.target.value)} value={activeTree.name}>
+                {nodeTreeList.map((tree) => (
+                  <option key={tree.name} value={tree.name}>
+                    {tree.name}
+                  </option>
+                ))}
+              </select>
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </label>
+          ) : (
+            <span className="tree-name">{activeTree.name}</span>
+          )}
         </div>
+
+        <div className="actions">
+          <a
+            className="button button-quiet"
+            download
+            href={`${import.meta.env.BASE_URL}morphic-blender-addon.zip`}
+            title="Blender add-on: export Geometry Nodes setups for Morphic (Blender 4.2+)"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
+            </svg>
+            Blender add-on
+          </a>
+          <button className="button" onClick={() => fileInputRef.current?.click()} type="button">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M12 15V3M7 8l5-5 5 5M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />
+            </svg>
+            Import
+          </button>
+          <button
+            aria-expanded={editorOpen}
+            className="button"
+            data-active={editorOpen}
+            onClick={() => setEditorOpen((open) => !open)}
+            type="button"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M8 4H7a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-1" />
+            </svg>
+            JSON
+          </button>
+        </div>
+        <input accept=".json,application/json" hidden onChange={handleFileChange} ref={fileInputRef} type="file" />
       </header>
 
-      <main className="workspace-grid">
-        <section className="panel canvas-panel">
-          <div className="panel-head">
-            <div>
-              <p className="panel-kicker">Live Preview</p>
-              <h2>Compiled Geometry</h2>
-            </div>
-          </div>
+      <main className="stage">
+        <div className="viewport">
           <EngineCanvas
             animatePreview={usesLivePreview}
             geometry={execution.geometry}
             geometryInput={defaultGeometryInput}
             nodeTrees={parsedTrees}
-            onRuntimeInputsChange={setRuntimeInputs}
-            tree={activeTree}
+            frameKey={`${documentLabel}:${activeTree.name}`}
+            tree={evaluatedTree}
           />
-        </section>
 
-        <section className="panel compiler-panel">
-          <div className="panel-head">
-            <div>
-              <p className="panel-kicker">Dependency Graph</p>
-              <h2>Execution Order</h2>
-            </div>
-            <p className="panel-note"> memoized per socket.</p>
-          </div>
-          <ol className="ordered-list">
-            {execution.executionOrder.map((node) => (
-              <li key={node.name}>
-                <span>{node.default_label || node.type}</span>
-                <code>{node.type}</code>
-              </li>
-            ))}
-          </ol>
+          {parameters.length > 0 ? (
+            <ParameterPanel
+              key={`${activeTree.name}:${parsedTrees.length}:${graphText.length}`}
+              onChange={handleParameterChange}
+              parameters={parameters}
+            />
+          ) : null}
 
-          <div className="subsection">
-            <h3>Selection Sockets</h3>
-            <ul className="metric-list">
-              {execution.selections.map((selection) => (
-                <li key={selection.nodeName}>
-                  <span>
-                    {selection.nodeName} on {selection.domain}
-                  </span>
-                  <strong>
-                    {selection.selectedCount}/{selection.totalCount}
-                  </strong>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {parseError ? (
-            <div className="subsection">
-              <h3>Editor Status</h3>
-              <p className="panel-note">
-                The document has a JSON error, so the preview is still showing the last valid tree.
-              </p>
-              <p className="error-note">{parseError}</p>
+          {parseError || unsupported.length > 0 ? (
+            <div className="notices">
+              {parseError ? (
+                <div className="notice" data-tone="error" role="alert">
+                  <strong>JSON error</strong>
+                  <span>{parseError} Showing the last valid tree.</span>
+                </div>
+              ) : null}
+              {unsupported.length > 0 ? (
+                <div className="notice" data-tone="warn">
+                  <strong>Not supported yet</strong>
+                  <span>{unsupported.join(", ")}</span>
+                </div>
+              ) : null}
             </div>
           ) : null}
 
-          {execution.unsupportedNodes.length > 0 ? (
-            <div className="subsection">
-              <h3>Still Unsupported</h3>
-              <ul className="tag-list">
-                {execution.unsupportedNodes.map((node) => (
-                  <li key={node.name}>{node.type}</li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-        </section>
-
-        <section className="panel inspector-panel">
-          <div className="panel-head">
-            <div>
-              <p className="panel-kicker">Domain Inspector</p>
-              <h2>GeoState</h2>
-            </div>
-            <p className="panel-note">
-              Each Blender domain is tracked separately so fields can evaluate by index without
-              losing context.
-            </p>
-          </div>
-
-          <div className="domain-table">
-            {domainRows.map((row) => (
-              <div className="domain-row" key={row.domain}>
+          <footer className="statusbar">
+            <dl className="stats">
+              {stats.length === 0 ? (
                 <div>
-                  <div className="domain-name">{row.domain}</div>
-                  <div className="domain-count">{row.count} elements</div>
+                  <dt>Result</dt>
+                  <dd>Empty</dd>
                 </div>
-                <div className="domain-attrs">
-                  {row.attributes.length > 0 ? row.attributes.join(", ") : "No attributes yet"}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="subsection">
-            <h3>Scene Inputs</h3>
-            <ul className="metric-list">
-              <li>
-                <span>Scene Time</span>
-                <strong>
-                  {runtimeInputs.timeSeconds.toFixed(2)}s / {runtimeInputs.frame.toFixed(1)}f
-                </strong>
-              </li>
-              <li>
-                <span>Camera</span>
-                <strong>
-                  {runtimeInputs.activeCamera.location.map((value) => value.toFixed(2)).join(", ")}
-                </strong>
-              </li>
-              <li>
-                <span>Mouse</span>
-                <strong>
-                  {runtimeInputs.mousePosition.x.toFixed(0)},{" "}
-                  {runtimeInputs.mousePosition.y.toFixed(0)}
-                </strong>
-              </li>
-            </ul>
-          </div>
-
-          <div className="subsection">
-            <h3>GPU Upload</h3>
-            {gpuState.status === "loading" ? (
-              <p className="panel-note">Initializing TypeGPU and creating storage buffers...</p>
-            ) : null}
-            {gpuState.status === "unsupported" ? (
-              <p className="panel-note">{gpuState.message}</p>
-            ) : null}
-            {gpuState.status === "error" ? <p className="panel-note">{gpuState.message}</p> : null}
-            {gpuState.status === "ready" ? (
-              <div className="upload-summary">
-                <div className="upload-stat">
-                  <span>Geometry Buffers</span>
-                  <strong>{formatBytes(gpuState.snapshot.totalBytes)}</strong>
-                </div>
-                <div className="upload-stat">
-                  <span>Selection Masks</span>
-                  <strong>
-                    {gpuState.snapshot.selectionBuffers} /{" "}
-                    {formatBytes(gpuState.snapshot.selectionBytes)}
-                  </strong>
-                </div>
-                <div className="upload-stat">
-                  <span>Total Attributes</span>
-                  <strong>{countAttributes(execution.geometry)}</strong>
-                </div>
-              </div>
-            ) : null}
-          </div>
-        </section>
-      </main>
-
-      <section className="details-grid">
-        <article className="panel">
-          <div className="panel-head">
-            <div>
-              <p className="panel-kicker">Importer Shape</p>
-              <h2>Live Node Document</h2>
+              ) : (
+                stats.map((row) => (
+                  <div key={row.label}>
+                    <dt>{row.label}</dt>
+                    <dd>{numberFormat.format(row.value)}</dd>
+                  </div>
+                ))
+              )}
+            </dl>
+            <div className="meta">
+              <span>{execution.executionOrder.length} nodes</span>
+              <span>{evaluationState.pending ? "Updating…" : `${execution.milliseconds.toFixed(0)} ms`}</span>
+              <span>{webGpu === null ? "…" : webGpu ? "WebGPU" : "WebGL 2"}</span>
             </div>
-            <p className="panel-note">
-              Paste exported JSON, upload a file, or edit the sample directly
-            </p>
-          </div>
+          </footer>
 
-          <div className="editor-toolbar">
+          <div className="drop-overlay" data-visible={dragActive} aria-hidden={!dragActive}>
+            <div className="drop-card">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M12 15V3M7 8l5-5 5 5M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />
+              </svg>
+              <strong>Drop a Geometry Nodes export</strong>
+              <span>The .json file from the Morphic Blender add-on</span>
+            </div>
+          </div>
+        </div>
+
+        <aside aria-hidden={!editorOpen} className="editor" data-open={editorOpen} inert={!editorOpen}>
+          <div className="editor-head">
+            <div className="editor-title">
+              <span>{documentLabel}</span>
+              <small>{parseError ? "Invalid JSON" : `${nodeTreeList.length} tree${nodeTreeList.length === 1 ? "" : "s"}`}</small>
+            </div>
             <div className="editor-actions">
-              <button
-                className="action-button"
-                onClick={() => fileInputRef.current?.click()}
-                type="button"
-              >
-                Upload JSON
-              </button>
-              <button className="action-button" onClick={handleFormatDocument} type="button">
+              <button className="button button-quiet" onClick={handleFormat} type="button">
                 Format
               </button>
-              <button className="action-button" onClick={handleResetDocument} type="button">
-                Reset Sample
+              <button className="button button-quiet" onClick={handleReset} type="button">
+                Reset
+              </button>
+              <button aria-label="Close editor" className="icon-button" onClick={() => setEditorOpen(false)} type="button">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
               </button>
             </div>
-
-            {parsedTrees.length > 1 ? (
-              <label className="tree-select">
-                <span>Tree</span>
-                <select
-                  onChange={(event) => setSelectedTreeName(event.target.value)}
-                  value={activeTree.name}
-                >
-                  {parsedTrees.map((tree) => (
-                    <option key={tree.name} value={tree.name}>
-                      {tree.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
           </div>
-
-          <input
-            accept=".json,application/json"
-            hidden
-            onChange={handleFileChange}
-            ref={fileInputRef}
-            type="file"
-          />
-
           <textarea
-            className="code-editor"
+            aria-label="Node tree JSON"
+            className="code"
             onChange={(event) => setGraphText(event.target.value)}
             spellCheck={false}
             value={graphText}
           />
-
-          <div className="editor-footer">
-            <span>{documentLabel}</span>
-            <span>
-              {parseError
-                ? "Preview locked to last valid tree."
-                : `Previewing "${activeTree.name}".`}
-            </span>
-          </div>
-        </article>
-      </section>
+        </aside>
+      </main>
     </div>
   )
 }

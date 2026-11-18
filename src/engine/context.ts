@@ -1,4 +1,5 @@
 import { Matrix4 } from "three"
+import { luminance } from "./blender/color"
 import {
   asBoolField,
   asFloatField,
@@ -30,7 +31,9 @@ import {
 import {
   createMatrixValue,
   createSceneObjectValue,
+  createStringField,
   isFieldValue,
+  isStringField,
   isGeometryValue,
   isSdfGridValue,
   isSceneObjectValue,
@@ -95,8 +98,13 @@ export function emptyFieldContext(domain: DomainName = "point"): FieldContext {
 }
 
 export function findSocket(sockets: BlenderSocket[], identifier: string, fallbackIndex = 0) {
+  // Exact identifiers win; name lookups prefer sockets Blender marks as available,
+  // because many nodes keep one hidden socket per data type under the same name.
   return (
-    sockets.find((socket) => socket.identifier === identifier || socket.name === identifier) ??
+    sockets.find((socket) => socket.identifier === identifier && socket.enabled !== false) ??
+    sockets.find((socket) => socket.name === identifier && socket.enabled !== false) ??
+    sockets.find((socket) => socket.identifier === identifier) ??
+    sockets.find((socket) => socket.name === identifier) ??
     sockets[fallbackIndex]
   )
 }
@@ -281,6 +289,9 @@ export function readStringValue(
 ) {
   const socket = readInput(node, socketIdentifier)
   const linked = readLinkedValue(ctx, socket)
+  if (linked && isStringField(linked)) {
+    return linked.stringValue(0, emptyFieldContext())
+  }
   if (linked && isFieldValue(linked) && linked.valueKind === "float") {
     return String(linked.evaluate(0, emptyFieldContext()))
   }
@@ -306,6 +317,10 @@ export function fallbackRuntimeValueForSocket(
   if (socket?.type === "MATRIX") {
     return createMatrixValue(`${label} Matrix`, new Matrix4().elements.slice())
   }
+  if (socket?.type === "STRING") {
+    const text = typeof socket.value === "string" ? socket.value : ""
+    return createStringField(`${label} String`, () => text)
+  }
   return fallbackFieldForSocket(socket)
 }
 
@@ -326,12 +341,29 @@ export function readFloatField(ctx: NodeContext, node: BlenderNode, socketIdenti
   const linked = readLinkedValue(ctx, socket)
   if (linked && isFieldValue(linked)) {
     if (linked.valueKind === "vec3") {
+      // Blender's implicit conversions: color -> float uses luminance, vector -> float averages.
+      const link = socket?.links[0]
+      const sourceType = link
+        ? ctx.nodesByName.get(link.node)?.outputs.find((output) => output.identifier === link.socket)?.type
+        : undefined
+      if (sourceType === "RGBA") {
+        return createField(`${linked.label} -> Float`, "float", (index, context) =>
+          luminance(linked.evaluate(index, context) as Vec3),
+        )
+      }
       return createField(`${linked.label} -> Float`, "float", (index, context) => {
         const value = linked.evaluate(index, context) as Vec3
         return (value[0] + value[1] + value[2]) / 3
       })
     }
-    return asFloatField(linked as Field<number | boolean>)
+    const asFloat = asFloatField(linked as Field<number | boolean>)
+    if (socket?.type === "INT" && linked.valueKind === "float") {
+      // Blender's implicit float -> int conversion truncates (int32_t(a)).
+      return createField(`${linked.label} -> Int`, "float", (index, context) =>
+        Math.trunc(asFloat.evaluate(index, context)),
+      )
+    }
+    return asFloat
   }
   return coerceFloatFieldFromSocket(socket)
 }
@@ -404,18 +436,6 @@ export function readSdfGrid(ctx: NodeContext, node: BlenderNode, socketIdentifie
   return null
 }
 
-export function readGridByName(
-  ctx: NodeContext,
-  node: BlenderNode,
-  socketIdentifier: string,
-  geometry?: GeoState,
-) {
-  const direct = readLinkedValue(ctx, readInput(node, socketIdentifier))
-  void direct
-  const name = readStringValue(ctx, node, "Name")
-  const carrier = geometry ?? readGeometry(ctx, node, "Geometry")
-  return carrier.grids?.[name] ?? null
-}
 
 export function readLinkedGeometries(ctx: NodeContext, node: BlenderNode, socketIdentifier: string) {
   const socket = readInput(node, socketIdentifier)

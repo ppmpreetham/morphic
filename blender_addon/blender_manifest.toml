@@ -1,0 +1,17 @@
+schema_version = "1.0.0"
+
+id = "morphic_exporter"
+version = "1.0.0"
+name = "Morphic Exporter"
+tagline = "Send Geometry Nodes setups to Morphic, the browser runtime"
+maintainer = "Morphic"
+type = "add-on"
+
+blender_version_min = "4.2.0"
+
+license = ["SPDX:GPL-3.0-or-later"]
+tags = ["Geometry Nodes", "Import-Export"]
+
+[permissions]
+files = "Save exported node trees as JSON files"
+clipboard = "Copy exported node trees to the clipboard"

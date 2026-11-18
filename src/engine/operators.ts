@@ -2,7 +2,6 @@ import { ADDITION, Brush, Evaluator, INTERSECTION, SUBTRACTION } from "three-bvh
 import { MeshBVH } from "three-mesh-bvh"
 import {
   Box3,
-  BoxGeometry,
   BufferGeometry,
   CatmullRomCurve3,
   DoubleSide,
@@ -32,7 +31,6 @@ import {
   ensureAttribute,
   findAttributeDomain,
   fromThreeGeometry,
-  mergeStates,
   readAttributeValue,
   realizeInstances,
   toThreeGeometry,
@@ -40,6 +38,9 @@ import {
 } from "./geo"
 import { clamp, distanceVec3, normalizeVec3 } from "./math"
 import type { AttributeKind, DomainName, GeoState, SdfGridValue, Vec3 } from "./types"
+import { joinAny } from "./mesh"
+import { boundingBoxMesh } from "./meshEdit"
+import { meshCopySelection, type DeleteMode } from "./meshOps"
 
 function mulberry32(seed: number) {
   let t = seed >>> 0
@@ -214,7 +215,15 @@ function subsetMeshByFaces(state: GeoState, faceSelection: boolean[]) {
   return result
 }
 
-export function filterGeometryByDomain(state: GeoState, domain: DomainName, selection: boolean[]) {
+export function filterGeometryByDomain(
+  state: GeoState,
+  domain: DomainName,
+  selection: boolean[],
+  mode: DeleteMode = "ALL",
+) {
+  if (state.kind === "mesh" && state.topology && domain !== "instance") {
+    return meshCopySelection(state, selection, domain === "corner" ? "point" : domain, mode)
+  }
   if (state.kind === "instances" || domain === "instance") {
     return subsetInstances(state, selection)
   }
@@ -257,8 +266,13 @@ export function separateGeometry(state: GeoState, domain: DomainName, selection:
   }
 }
 
-export function deleteGeometry(state: GeoState, domain: DomainName, selection: boolean[]) {
-  return filterGeometryByDomain(state, domain, invertMask(selection))
+export function deleteGeometry(
+  state: GeoState,
+  domain: DomainName,
+  selection: boolean[],
+  mode: DeleteMode = "ALL",
+) {
+  return filterGeometryByDomain(state, domain, invertMask(selection), mode)
 }
 
 export function storeNamedAttribute(
@@ -947,7 +961,7 @@ export function distributePointsOnFaces(
       radii[index] = 0.05
       writeAttributeValue(normalAttribute, index, [normal.x, normal.y, normal.z])
       quaternion.setFromUnitVectors(up, normal.clone().normalize())
-      const euler = new Euler().setFromQuaternion(quaternion, "XYZ")
+      const euler = new Euler().setFromQuaternion(quaternion, "ZYX") /* Blender EulerXYZ = Rz*Ry*Rx */
       writeAttributeValue(rotationAttribute, index, [euler.x, euler.y, euler.z])
       writeAttributeValue(idAttribute, index, seed + index)
     }
@@ -1207,15 +1221,9 @@ export function gridToMesh(
 
 export function boundingBoxGeometry(label: string, state: GeoState) {
   const bounds = computeBounds(state)
-  const geometry = new BoxGeometry(
-    bounds.size[0] || 0.001,
-    bounds.size[1] || 0.001,
-    bounds.size[2] || 0.001,
-  )
-  geometry.applyMatrix4(composeTransformMatrix(bounds.center, [0, 0, 0], [1, 1, 1]))
   return {
     bounds,
-    geometry: fromThreeGeometry(label, geometry),
+    geometry: boundingBoxMesh(label, bounds.min, bounds.max),
   }
 }
 
@@ -1308,7 +1316,7 @@ export function alignRotationToVectors(vectors: Vec3[]) {
   return vectors.map((vector) => {
     const direction = vectorFrom(normalizeVec3(vector))
     const quaternion = new Quaternion().setFromUnitVectors(up, direction)
-    const euler = new Euler().setFromQuaternion(quaternion, "XYZ")
+    const euler = new Euler().setFromQuaternion(quaternion, "ZYX") /* Blender EulerXYZ = Rz*Ry*Rx */
     return [euler.x, euler.y, euler.z] as Vec3
   })
 }
@@ -1542,24 +1550,7 @@ export function transferNamedAttribute(
 }
 
 export function joinGeometries(label: string, states: GeoState[]) {
-  const curves = states.filter((state) => state.kind === "curve")
-  if (curves.length === states.length) {
-    const splines = curves.flatMap((state) =>
-      (state.curves ?? []).map((_, splineIndex) => {
-        const { start, end, cyclic } = curveSplineRange(state, splineIndex)
-        const points: Vec3[] = []
-        for (let pointIndex = start; pointIndex < end; pointIndex += 1) {
-          points.push(
-            readAttributeValue(state.domains.point.attributes.position, pointIndex) as Vec3,
-          )
-        }
-        return { points, cyclic }
-      }),
-    )
-    return createCurveGeometry(label, splines)
-  }
-
-  return mergeStates(label, states)
+  return joinAny(label, states)
 }
 
 export function attributeKindFromDataType(dataType: string | undefined): AttributeKind {

@@ -74,6 +74,11 @@ export function vec3Field(value: Vec3, label = `(${value.join(", ")})`): Field<V
 export const indexField = createField("Index", "float", (index) => index)
 
 export const positionField = createField("Position", "vec3", (index, context) => {
+  // On the instance domain Blender's Position is the instance translation.
+  const transform = context.domain === "instance" ? context.state?.domains.instance.attributes.transform : undefined
+  if (transform && !context.state?.domains.instance.attributes.position) {
+    return [transform.data[index * 16 + 12], transform.data[index * 16 + 13], transform.data[index * 16 + 14]] as Vec3
+  }
   const sampled = readNamedAttribute(context.state, context.domain, "position", index)
   return (Array.isArray(sampled) ? sampled.slice(0, 3) : [0, 0, 0]) as Vec3
 })
@@ -314,11 +319,11 @@ export function hasNeighborField(position: Field<Vec3>, groupId: Field<number>) 
 }
 
 function quaternionFromEuler(value: Vec3) {
-  return new Quaternion().setFromEuler(new Euler(value[0], value[1], value[2], "XYZ"))
+  return new Quaternion().setFromEuler(new Euler(value[0], value[1], value[2], "ZYX") /* Blender EulerXYZ = Rz*Ry*Rx */)
 }
 
 function eulerFromQuaternion(value: Quaternion): Vec3 {
-  const euler = new Euler().setFromQuaternion(value, "XYZ")
+  const euler = new Euler().setFromQuaternion(value, "ZYX") /* Blender EulerXYZ = Rz*Ry*Rx */
   return [euler.x, euler.y, euler.z] as Vec3
 }
 

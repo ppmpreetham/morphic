@@ -1,791 +1,850 @@
-import { CatmullRomCurve3, Vector3 } from "three"
 import {
   cloneGeoState,
   createCurveGeometry,
-  createPointsGeometry,
+  createEmptyGeoState,
   ensureAttribute,
   readAttributeValue,
-  writeAttributeValue,
+  readNamedAttribute,
 } from "../geo"
-import { createField, floatField, vec3Field, type Field } from "../fields"
+import { createField, floatField, vec3Field, type Field, type FieldContext } from "../fields"
 import {
   emptyFieldContext,
   evaluateFieldArray,
-  evaluateSplineFieldArray,
+  pushSelectionDebug,
   readBoolField,
   readFloatField,
   readGeometry,
   readInput,
+  readLinkedValue,
+  readValueField,
   readVec3Field,
+  type NodeContext,
 } from "../context"
-import { resampleCurve } from "../operators"
-import type { GeoState, Vec3 } from "../types"
+import { isGeometryValue } from "../values"
+import {
+  AttributeWriter,
+  countFromLength,
+  createCurves,
+  curveArcPoints,
+  curveArcRadius,
+  curveBezierSegment,
+  curveCirclePoints,
+  curveCircleRadius,
+  curveQuadraticBezier,
+  curveQuadrilateral,
+  curveSpiral,
+  curveStar,
+  curveToMesh,
+  curveType,
+  evaluateCurves,
+  fillCurves,
+  filletCurves,
+  interpolateToEvaluated,
+  mapRealGeometry,
+  matrixColumnsToEuler,
+  meshEdgesToCurves,
+  meshFacesToCurves,
+  pointLengths,
+  pointTangentsOrNormals,
+  pointToCurveMap,
+  polyCurve,
+  readItem,
+  resampleCurves,
+  reverseCurves,
+  sampleAtLength,
+  sampleCurveAtLength,
+  splineData,
+  subdivideCurves,
+  totalLength,
+  trimCurves,
+  v3,
+  calculateAutoHandles,
+  curveDomainSource,
+  markHandlesBaked,
+  HANDLE_BASIS,
+  evaluateOnCurves,
+} from "../curves"
+import type { BlenderNode, CurveType, GeoState, Vec3 } from "../types"
 import { registerNode } from "./registry"
-import { cachedKeyed, cachedStateValue } from "./cached"
+import { meshNormalField } from "../builtinFields"
+import { cachedKeyed } from "./cached"
 
 type AnyField = Field<boolean | number | Vec3>
 
-function splinePointVectors(state: GeoState) {
-  const positions = state.domains.point.attributes.position
-  return (state.curves ?? []).map((spline) => {
-    const points: Vec3[] = []
-    for (let offset = 0; offset < spline.count; offset += 1) {
-      points.push(readAttributeValue(positions, spline.start + offset) as Vec3)
-    }
-    return points
-  })
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+/** Enum value from a node property or (Blender 5.x) MENU socket, normalized to UPPER_SNAKE. */
+function menu(node: BlenderNode, prop: string, socketName: string, fallback: string) {
+  const record = node as unknown as Record<string, unknown>
+  const raw = record[prop] ?? readInput(node, socketName)?.value
+  if (typeof raw !== "string" || !raw) return fallback
+  return raw
+    .trim()
+    .replace(/[^A-Za-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .toUpperCase()
 }
 
-function toThreeCurve(points: Vec3[], cyclic: boolean) {
-  return new CatmullRomCurve3(
-    points.map((point) => new Vector3(point[0], point[1], point[2])),
-    cyclic,
-    "centripetal",
-    0.5,
+const constant = <T>(_ctx: NodeContext, field: Field<T>) => field.evaluate(0, emptyFieldContext())
+const num = (ctx: NodeContext, node: BlenderNode, socket: string) => Number(constant(ctx, readFloatField(ctx, node, socket)))
+const vec = (ctx: NodeContext, node: BlenderNode, socket: string) => constant(ctx, readVec3Field(ctx, node, socket))
+const bool = (ctx: NodeContext, node: BlenderNode, socket: string) => Boolean(constant(ctx, readBoolField(ctx, node, socket)))
+const isLinked = (node: BlenderNode, socket: string) => (readInput(node, socket)?.links.length ?? 0) > 0
+
+function curveComponent(components: GeoState[]) {
+  return components.find((c) => c.kind === "curve" && (c.curves?.length ?? 0) > 0)
+}
+
+/** Applies `fn` to the curve component of every real geometry, keeping the others. */
+function modifyCurves(input: GeoState, fn: (curve: GeoState) => GeoState) {
+  return mapRealGeometry(input, (components) =>
+    components.map((c) => (c.kind === "curve" && (c.curves?.length ?? 0) > 0 ? fn(c) : c)),
   )
 }
 
-function splineLengths(state: GeoState): number[] {
-  return splinePointVectors(state).map((points, index) => {
-    const cyclic = state.curves?.[index]?.cyclic ?? false
-    if (points.length < 2) {
-      return 0
+/** Field over curve control points; values computed once per geometry. */
+function curvePointField<T>(label: string, kind: "float" | "vec3" | "bool", compute: (state: GeoState) => T[], fallback: T) {
+  const cache = new WeakMap<object, Map<string, T[]>>()
+  return createField<T>(label, kind, (index, context) => {
+    const proxied = curveDomainSource(context.state)
+    const state = proxied ?? context.state
+    if (!state || state.kind !== "curve") return fallback
+    const values = cachedKeyed(cache, state, `${label}@${String(state.domains.point.attributes.position?.data.length)}`, () => compute(state))
+    if (proxied) {
+      const spline = state.curves?.[index]
+      if (!spline) return fallback
+      return averageValues(values.slice(spline.start, spline.start + spline.count), fallback)
     }
-    return toThreeCurve(points, cyclic).getLength()
+    return values[index] ?? fallback
   })
 }
+
+function averageValues<T>(values: T[], fallback: T): T {
+  if (values.length === 0) return fallback
+  const first = values[0] as unknown
+  if (typeof first === "boolean") return values.every(Boolean) as unknown as T
+  if (typeof first === "number") return ((values as unknown as number[]).reduce((a, b) => a + b, 0) / values.length) as unknown as T
+  if (Array.isArray(first)) {
+    const sum = [0, 0, 0]
+    for (const v of values as unknown as number[][]) for (let k = 0; k < 3; k += 1) sum[k] += v[k]
+    return sum.map((s) => s / values.length) as unknown as T
+  }
+  return first as T
+}
+
+/** Field with one value per spline, readable at any of its points (spline-domain convention). */
+function splineField<T>(label: string, kind: "float" | "vec3" | "bool", compute: (state: GeoState, spline: number) => T, fallback: T) {
+  return curvePointField<T>(
+    label,
+    kind,
+    (state) => {
+      const map = pointToCurveMap(state)
+      const perSpline = (state.curves ?? []).map((_, i) => compute(state, i))
+      return Array.from(map, (s) => perSpline[s])
+    },
+    fallback,
+  )
+}
+
+/** Selection socket field; true when the node has no Selection input (hand-built trees). */
+function selectionField(ctx: NodeContext, node: BlenderNode) {
+  const hasSocket = node.inputs.some((s) => s.name === "Selection" || s.identifier === "Selection")
+  return hasSocket ? readBoolField(ctx, node, "Selection") : createField("Selection", "bool", () => true)
+}
+
+function selectionPerSpline(ctx: NodeContext, node: BlenderNode, curve: GeoState) {
+  return evaluateOnCurves(selectionField(ctx, node), curve).map(Boolean)
+}
+
+function perPoint<T>(field: Field<T>, curve: GeoState) {
+  return evaluateFieldArray(field, curve.domains.point.count, curve, "point")
+}
+
+// ---------------------------------------------------------------------------
+// Registration
+// ---------------------------------------------------------------------------
 
 export function registerCurveNodes() {
   const register = registerNode
 
-  register("CURVE_LENGTH", (ctx, node) => {
-    const curve = readGeometry(ctx, node, "Curve")
-    const lengths = splineLengths(curve)
-    return floatField(lengths.reduce((total, length) => total + length, 0), "Curve Length")
+  // --- primitives ---------------------------------------------------------
+
+  register("CURVE_PRIMITIVE_LINE", (ctx, node) => {
+    const start = vec(ctx, node, "Start")
+    if (menu(node, "mode", "Mode", "POINTS") === "DIRECTION") {
+      const direction = v3.normalize(vec(ctx, node, "Direction"))
+      const length = num(ctx, node, "Length")
+      return polyCurve(node.name, [start, v3.add(v3.scale(direction, length), start)], false)
+    }
+    return polyCurve(node.name, [start, vec(ctx, node, "End")], false)
   })
 
-  register("INPUT_SPLINE_LENGTH", (_ctx, _node, socketId) => {
-    const cache = new WeakMap<GeoState, Map<string, number[]>>()
-    if (socketId === "Point Count") {
-      return createField("Spline Point Count", "float", (index, context) => {
-        if (!context.state?.curves?.length) {
-          return context.state?.domains.point.count ?? 0
-        }
-        const info = splineAt(context.state, index)
-        return context.state.curves[info.splineIndex]?.count ?? 0
+  register("CURVE_PRIMITIVE_CIRCLE", (ctx, node, socketId) => {
+    const resolution = Math.max(3, Math.round(num(ctx, node, "Resolution")))
+    if (menu(node, "mode", "Mode", "RADIUS") === "POINTS") {
+      const result = curveCirclePoints(node.name, resolution, vec(ctx, node, "Point 1"), vec(ctx, node, "Point 2"), vec(ctx, node, "Point 3"))
+      if (socketId === "Center") return vec3Field(result.center)
+      return result.curve ?? createEmptyGeoState(node.name)
+    }
+    if (socketId === "Center") return vec3Field([0, 0, 0])
+    return curveCircleRadius(node.name, resolution, num(ctx, node, "Radius"))
+  })
+
+  register("CURVE_PRIMITIVE_QUADRILATERAL", (ctx, node) =>
+    curveQuadrilateral(node.name, menu(node, "mode", "Mode", "RECTANGLE"), {
+      width: num(ctx, node, "Width"),
+      height: num(ctx, node, "Height"),
+      bottom: num(ctx, node, "Bottom Width"),
+      top: num(ctx, node, "Top Width"),
+      offset: num(ctx, node, "Offset"),
+      bottomHeight: num(ctx, node, "Bottom Height"),
+      topHeight: num(ctx, node, "Top Height"),
+      points: [vec(ctx, node, "Point 1"), vec(ctx, node, "Point 2"), vec(ctx, node, "Point 3"), vec(ctx, node, "Point 4")],
+    }),
+  )
+
+  register("CURVE_PRIMITIVE_STAR", (ctx, node, socketId) => {
+    if (socketId === "Outer Points") {
+      // Blender stores an anonymous selection: even control points.
+      return createField("Outer Points", "bool", (index) => index % 2 === 0)
+    }
+    return curveStar(
+      node.name,
+      Math.round(num(ctx, node, "Points")),
+      num(ctx, node, "Inner Radius"),
+      num(ctx, node, "Outer Radius"),
+      num(ctx, node, "Twist"),
+    )
+  })
+
+  register("CURVE_PRIMITIVE_SPIRAL", (ctx, node) =>
+    curveSpiral(
+      node.name,
+      Math.round(num(ctx, node, "Resolution")),
+      num(ctx, node, "Rotations"),
+      num(ctx, node, "Start Radius"),
+      num(ctx, node, "End Radius"),
+      num(ctx, node, "Height"),
+      bool(ctx, node, "Reverse"),
+    ) ?? createEmptyGeoState(node.name),
+  )
+
+  register("CURVE_PRIMITIVE_QUADRATIC_BEZIER", (ctx, node) =>
+    curveQuadraticBezier(node.name, vec(ctx, node, "Start"), vec(ctx, node, "Middle"), vec(ctx, node, "End"), Math.round(num(ctx, node, "Resolution"))),
+  )
+
+  register("CURVE_PRIMITIVE_BEZIER_SEGMENT", (ctx, node) =>
+    curveBezierSegment(
+      node.name,
+      vec(ctx, node, "Start"),
+      vec(ctx, node, "Start Handle"),
+      vec(ctx, node, "End Handle"),
+      vec(ctx, node, "End"),
+      Math.round(num(ctx, node, "Resolution")),
+      menu(node, "mode", "Mode", "POSITION") === "OFFSET",
+    ),
+  )
+
+  register("CURVE_PRIMITIVE_ARC", (ctx, node, socketId) => {
+    const resolution = Math.round(num(ctx, node, "Resolution"))
+    const connect = bool(ctx, node, "Connect Center")
+    const invert = bool(ctx, node, "Invert Arc")
+    if (menu(node, "mode", "Mode", "RADIUS") === "POINTS") {
+      const result = curveArcPoints(
+        node.name,
+        resolution,
+        vec(ctx, node, "Start"),
+        vec(ctx, node, "Middle"),
+        vec(ctx, node, "End"),
+        num(ctx, node, "Offset Angle"),
+        connect,
+        invert,
+      )
+      if (socketId === "Center") return vec3Field(result.center)
+      if (socketId === "Normal") return vec3Field(result.normal)
+      if (socketId === "Radius") return floatField(result.radius)
+      return result.curve ?? createEmptyGeoState(node.name)
+    }
+    if (socketId === "Center") return vec3Field([0, 0, 0])
+    if (socketId === "Normal") return vec3Field([0, 0, 1])
+    if (socketId === "Radius") return floatField(0)
+    return curveArcRadius(
+      node.name,
+      resolution,
+      num(ctx, node, "Radius"),
+      num(ctx, node, "Start Angle"),
+      num(ctx, node, "Sweep Angle"),
+      connect,
+      invert,
+    )
+  })
+
+  // --- operations ---------------------------------------------------------
+
+  register("RESAMPLE_CURVE", (ctx, node) => {
+    const mode = menu(node, "mode", "Mode", "COUNT")
+    const keepLast = Boolean(node.keep_last_segment ?? false)
+    return modifyCurves(readGeometry(ctx, node, "Curve"), (curve) => {
+      const selection = selectionPerSpline(ctx, node, curve)
+      if (mode === "EVALUATED") return resampleCurves(curve, { counts: null, selection })
+      if (mode === "LENGTH") {
+        const lengths = evaluateOnCurves(readFloatField(ctx, node, "Length"), curve).map(Number)
+        const evals = evaluateCurves(curve)
+        const counts = lengths.map((l, i) => countFromLength(totalLength(evals[i]), l, keepLast))
+        return resampleCurves(curve, { counts, selection })
+      }
+      const counts = evaluateOnCurves(readFloatField(ctx, node, "Count"), curve).map((c) => Math.max(1, Math.round(Number(c))))
+      return resampleCurves(curve, { counts, selection })
+    })
+  })
+
+  register("CURVE_TO_POINTS", (ctx, node, socketId) => {
+    const attributeFor = (name: string) => `.curve_to_points:${node.name}:${name}`
+    if (socketId === "Tangent" || socketId === "Normal" || socketId === "Rotation") {
+      const name = attributeFor(socketId)
+      return createField(`Curve to Points ${socketId}`, "vec3", (index, context) => {
+        const value = readNamedAttribute(context.state, context.domain, name, index)
+        return (Array.isArray(value) ? value.slice(0, 3) : [0, 0, 0]) as Vec3
       })
     }
-    return createField("Spline Length", "float", (index, context) => {
-      const state = context.state
-      if (!state || state.kind !== "curve") {
-        return 0
+    const mode = menu(node, "mode", "Mode", "COUNT")
+    return mapRealGeometry(readGeometry(ctx, node, "Curve"), (components) => {
+      const curve = curveComponent(components)
+      if (!curve) return components.filter((c) => c.kind === "points")
+      let counts: number[] | null = null
+      if (mode === "COUNT") {
+        counts = evaluateOnCurves(readFloatField(ctx, node, "Count"), curve).map((c) => Math.max(1, Math.round(Number(c))))
+      } else if (mode === "LENGTH") {
+        const evals = evaluateCurves(curve)
+        counts = evaluateOnCurves(readFloatField(ctx, node, "Length"), curve).map((l, i) =>
+          countFromLength(totalLength(evals[i]), Number(l), false),
+        )
       }
-      const lengths = cachedKeyed(cache, state, "lengths", () => splineLengths(state))
-      const info = splineAt(state, index)
-      return lengths[info.splineIndex] ?? 0
+      const resampled = resampleCurves(curve, {
+        counts,
+        selection: (curve.curves ?? []).map(() => true),
+        tangentName: attributeFor("Tangent"),
+        normalName: attributeFor("Normal"),
+      })
+      return [curvesToPoints(resampled, attributeFor)]
+    })
+  })
+
+  register("CURVE_TO_MESH", (ctx, node) => {
+    const profileValue = readLinkedValue(ctx, readInput(node, "Profile Curve"))
+    const profileGeometry = profileValue && isGeometryValue(profileValue) ? profileValue : null
+    const profile = profileGeometry
+      ? (mapComponents(profileGeometry).find((c) => c.kind === "curve" && (c.curves?.length ?? 0) > 0) ?? null)
+      : null
+    const fillCaps = Boolean(readInput(node, "Fill Caps")?.value ?? node.fill_caps)
+    return mapRealGeometry(readGeometry(ctx, node, "Curve"), (components) => {
+      const curve = curveComponent(components)
+      const rest = components.filter((c) => c.kind === "mesh")
+      if (!curve) return rest
+      const scales = profile ? perPoint(readFloatField(ctx, node, "Scale"), curve).map(Number) : null
+      const mesh = curveToMesh(curve, profile, scales, fillCaps)
+      return mesh.kind === "empty" ? [] : [mesh]
+    })
+  })
+
+  register("FILL_CURVE", (ctx, node) => {
+    const ngons = menu(node, "mode", "Mode", "TRIANGLES").includes("GON")
+    return mapRealGeometry(readGeometry(ctx, node, "Curve"), (components) => {
+      const curve = curveComponent(components)
+      const others = components.filter((c) => c.kind !== "curve")
+      if (!curve) return others
+      const groups = isLinked(node, "Group ID")
+        ? evaluateOnCurves(readFloatField(ctx, node, "Group ID"), curve).map((v) => Math.round(Number(v)))
+        : null
+      return [...others.filter((c) => c.kind !== "mesh"), fillCurves(curve, ngons, groups)]
+    })
+  })
+
+  register("MESH_TO_CURVE", (ctx, node) => {
+    const faces = menu(node, "mode", "Mode", "EDGES") === "FACES"
+    return mapRealGeometry(readGeometry(ctx, node, "Mesh"), (components) => {
+      const mesh = components.find((c) => c.kind === "mesh")
+      if (!mesh) return []
+      const domain = faces ? "face" : "edge"
+      const selection = evaluateFieldArray(readBoolField(ctx, node, "Selection"), mesh.domains[domain].count, mesh, domain).map(Boolean)
+      pushSelectionDebug(ctx, node, domain, selection)
+      const curve = faces ? meshFacesToCurves(mesh, selection) : meshEdgesToCurves(mesh, selection)
+      return (curve.curves?.length ?? 0) > 0 ? [curve] : []
+    })
+  })
+
+  register("TRIM_CURVE", (ctx, node) => {
+    const lengthMode = menu(node, "mode", "Mode", "FACTOR") === "LENGTH"
+    const startSocket = lengthMode ? "Start_001" : "Start"
+    const endSocket = lengthMode ? "End_001" : "End"
+    return modifyCurves(readGeometry(ctx, node, "Curve"), (curve) => {
+      const selection = selectionPerSpline(ctx, node, curve)
+      const starts = evaluateOnCurves(readFloatField(ctx, node, startSocket), curve).map(Number)
+      const ends = evaluateOnCurves(readFloatField(ctx, node, endSocket), curve).map(Number)
+      return trimCurves(curve, starts, ends, lengthMode, selection)
+    })
+  })
+
+  register("CURVE_FILLET", (ctx, node) => {
+    const poly = menu(node, "mode", "Mode", "BEZIER") === "POLY"
+    const limit = bool(ctx, node, "Limit Radius")
+    return modifyCurves(readGeometry(ctx, node, "Curve"), (curve) => {
+      const radii = perPoint(readFloatField(ctx, node, "Radius"), curve).map(Number)
+      const counts = poly ? perPoint(readFloatField(ctx, node, "Count"), curve).map(Number) : null
+      return filletCurves(curve, radii, counts, limit, !poly)
+    })
+  })
+
+  register("CURVE_SUBDIVIDE", (ctx, node) =>
+    modifyCurves(readGeometry(ctx, node, "Curve"), (curve) => {
+      const cuts = perPoint(readFloatField(ctx, node, "Cuts"), curve).map(Number)
+      return subdivideCurves(curve, cuts, (curve.curves ?? []).map(() => true))
+    }),
+  )
+
+  register("REVERSE_CURVE", (ctx, node) =>
+    modifyCurves(readGeometry(ctx, node, "Curve"), (curve) => reverseCurves(curve, selectionPerSpline(ctx, node, curve))),
+  )
+
+  const setPointValue = (socket: string, attribute: string, fallback: number) =>
+    (ctx: NodeContext, node: BlenderNode) =>
+      modifyCurves(readGeometry(ctx, node, "Curve"), (curve) => {
+        const result = cloneGeoState(curve)
+        const selection = perPoint(selectionField(ctx, node), result)
+        const values = perPoint(readFloatField(ctx, node, socket), result)
+        pushSelectionDebug(ctx, node, "point", selection.map(Boolean))
+        const existed = Boolean(result.domains.point.attributes[attribute])
+        const buffer = ensureAttribute(result, "point", attribute, "float")
+        if (!existed) buffer.data.fill(fallback)
+        selection.forEach((selected, i) => {
+          if (selected) buffer.data[i] = Number(values[i])
+        })
+        return result
+      })
+  register("SET_CURVE_RADIUS", setPointValue("Radius", "radius", 0.01))
+  register("SET_CURVE_TILT", setPointValue("Tilt", "tilt", 0))
+
+  const setSplineProperty = (apply: (spline: NonNullable<GeoState["curves"]>[number], value: number | boolean) => void, socket: string, kind: "float" | "bool") =>
+    (ctx: NodeContext, node: BlenderNode) =>
+      modifyCurves(readGeometry(ctx, node, readInput(node, "Curve") ? "Curve" : "Geometry"), (curve) => {
+        const result = cloneGeoState(curve)
+        const selection = selectionPerSpline(ctx, node, result)
+        const values =
+          kind === "bool"
+            ? evaluateOnCurves(readBoolField(ctx, node, socket), result).map(Boolean)
+            : evaluateOnCurves(readFloatField(ctx, node, socket), result).map(Number)
+        ;(result.curves ?? []).forEach((spline, i) => {
+          if (selection[i]) apply(spline, values[i])
+        })
+        delete result.domains.point.attributes.cyclic
+        delete result.domains.point.attributes.resolution
+        return result
+      })
+  register("SET_SPLINE_CYCLIC", setSplineProperty((s, v) => (s.cyclic = Boolean(v)), "Cyclic", "bool"))
+  register(
+    "SET_SPLINE_RESOLUTION",
+    setSplineProperty((s, v) => (s.resolution = Math.max(1, Math.round(Number(v)))), "Resolution", "float"),
+  )
+
+  register("SET_CURVE_NORMAL", (ctx, node) => {
+    const mode = menu(node, "mode", "Mode", "MINIMUM_TWIST")
+    const modeValue = mode === "Z_UP" ? 1 : mode === "FREE" ? 2 : 0
+    return modifyCurves(readGeometry(ctx, node, "Curve"), (curve) => {
+      const result = cloneGeoState(curve)
+      const selection = selectionPerSpline(ctx, node, result)
+      ;(result.curves ?? []).forEach((spline, i) => {
+        if (selection[i]) spline.normalMode = modeValue
+      })
+      if (modeValue === 2) {
+        const normals = perPoint(readVec3Field(ctx, node, "Normal"), result)
+        const buffer = ensureAttribute(result, "point", "custom_normal", "vec3")
+        const map = pointToCurveMap(result)
+        normals.forEach((n, i) => {
+          if (selection[map[i]]) buffer.data.set(n, i * 3)
+        })
+      }
+      return result
+    })
+  })
+
+  register("CURVE_SPLINE_TYPE", (ctx, node) => {
+    const target = menu(node, "spline_type", "Type", "POLY") as CurveType
+    return modifyCurves(readGeometry(ctx, node, "Curve"), (curve) => setSplineType(curve, target, selectionPerSpline(ctx, node, curve)))
+  })
+
+  register(["CURVE_SET_HANDLE_TYPE", "SET_CURVE_HANDLE_TYPE"], (ctx, node) => {
+    const handleType = handleTypeValue(String(node.handle_type ?? node.mode ?? "AUTO"))
+    const sides = handleSides(node)
+    return modifyCurves(readGeometry(ctx, node, "Curve"), (curve) => {
+      if (!(curve.curves ?? []).some((s) => curveType(s) === "BEZIER")) return curve
+      const result = cloneGeoState(curve)
+      const selection = perPoint(selectionField(ctx, node), result)
+      const map = pointToCurveMap(result)
+      for (const side of sides) {
+        const existed = Boolean(result.domains.point.attributes[`handle_type_${side}`])
+        const buffer = ensureAttribute(result, "point", `handle_type_${side}`, "int")
+        if (!existed) buffer.data.fill(0)
+        selection.forEach((selected, i) => {
+          if (selected && curveType(result.curves![map[i]]) === "BEZIER") buffer.data[i] = handleType
+        })
+      }
+      bakeAutoHandles(result)
+      return result
+    })
+  })
+
+  register("SET_CURVE_HANDLES", (ctx, node) => {
+    const side = String(node.mode ?? "LEFT").toUpperCase() === "RIGHT" ? "right" : "left"
+    return modifyCurves(readGeometry(ctx, node, "Curve"), (curve) => {
+      if (!(curve.curves ?? []).some((s) => curveType(s) === "BEZIER")) return curve
+      const result = cloneGeoState(curve)
+      const count = result.domains.point.count
+      const selection = perPoint(selectionField(ctx, node), result)
+      const positionLinked = isLinked(node, "Position")
+      const positions = positionLinked ? perPoint(readVec3Field(ctx, node, "Position"), result) : null
+      const offsets = perPoint(readVec3Field(ctx, node, "Offset"), result)
+      bakeAutoHandles(result, false)
+      const other = side === "left" ? "right" : "left"
+      const handles = ensureAttribute(result, "point", `handle_${side}`, "vec3")
+      const otherHandles = ensureAttribute(result, "point", `handle_${other}`, "vec3")
+      const types = ensureAttribute(result, "point", `handle_type_${side}`, "int")
+      const otherTypes = ensureAttribute(result, "point", `handle_type_${other}`, "int")
+      const pos = result.domains.point.attributes.position
+      for (let i = 0; i < count; i += 1) {
+        if (!selection[i]) continue
+        // update_handle_types_for_movement
+        const t = types.data[i]
+        if (t === 1) {
+          if (otherTypes.data[i] === 1) {
+            types.data[i] = 3
+            otherTypes.data[i] = 3
+          } else types.data[i] = 0
+        } else if (t === 2) types.data[i] = 0
+        else if (t === 3 && otherTypes.data[i] !== 3) types.data[i] = 0
+      }
+      for (let i = 0; i < count; i += 1) {
+        if (!selection[i]) continue
+        const current = readItem(handles, i) as Vec3
+        const target = v3.add(positions ? positions[i] : current, offsets[i])
+        const type = types.data[i]
+        if (type === 1 || type === 2) continue
+        handles.data.set(target, i * 3)
+        if (otherTypes.data[i] === 3) {
+          const p = readItem(pos, i) as Vec3
+          const length = v3.dist(readItem(otherHandles, i) as Vec3, p)
+          const dir = v3.normalize(v3.sub(target, p))
+          otherHandles.data.set(v3.sub(p, v3.scale(dir, length)), i * 3)
+        }
+      }
+      bakeAutoHandles(result)
+      return result
+    })
+  })
+
+  // --- sampling / measurement --------------------------------------------
+
+  register("CURVE_LENGTH", (ctx, node) => {
+    const curve = curveComponent(mapComponents(readGeometry(ctx, node, "Curve")))
+    if (!curve) return floatField(0, "Curve Length")
+    return floatField(evaluateCurves(curve).reduce((sum, ev) => sum + totalLength(ev), 0), "Curve Length")
+  })
+
+  register("CURVE_SAMPLE", (ctx, node, socketId) => {
+    const geometry = readGeometry(ctx, node, readInput(node, "Curves") ? "Curves" : "Curve")
+    const curve = curveComponent(mapComponents(geometry))
+    const lengthMode = menu(node, "mode", "Mode", "FACTOR") === "LENGTH"
+    const useAll = Boolean(node.use_all_curves)
+    const amount = readFloatField(ctx, node, lengthMode ? "Length" : "Factor")
+    const curveIndex = readFloatField(ctx, node, "Curve Index")
+    const valueField = readInput(node, "Value") ? readValueField(ctx, node, "Value") : null
+    const outputKind = socketId === "Value" ? (valueField?.valueKind ?? "float") : "vec3"
+    const zero = (outputKind === "vec3" ? [0, 0, 0] : outputKind === "bool" ? false : 0) as boolean | number | Vec3
+    if (!curve) return createField(`Sample Curve ${socketId}`, outputKind, () => zero)
+    const evals = evaluateCurves(curve)
+    const accumulated: number[] = []
+    let running = 0
+    for (const ev of evals) {
+      running += totalLength(ev)
+      accumulated.push(running)
+    }
+    const sourceValues =
+      socketId === "Value" && valueField
+        ? cachedKeyed(new WeakMap(), curve, "values", () =>
+            evals.map((ev, i) => {
+              const spline = curve.curves![i]
+              const raw = Array.from({ length: spline.count }, (_, k) => {
+                const v = valueField.evaluate(spline.start + k, { state: curve, domain: "point" })
+                return Array.isArray(v) ? v.slice() : [Number(v)]
+              })
+              return interpolateToEvaluated(ev, raw)
+            }),
+          )
+        : null
+    return createField(`Sample Curve ${socketId}`, outputKind, (index, context: FieldContext) => {
+      let ci: number
+      let length = Number(amount.evaluate(index, context))
+      if (useAll) {
+        const total = accumulated[accumulated.length - 1] ?? 0
+        const sample = lengthMode ? length : length * total
+        const [seg, factor] = sampleAtLength(accumulated, Math.min(total, Math.max(0, sample)))
+        ci = seg
+        const segStart = seg === 0 ? 0 : accumulated[seg - 1]
+        length = factor * (accumulated[seg] - segStart)
+      } else {
+        ci = Math.round(Number(curveIndex.evaluate(index, context)))
+        if (ci < 0 || ci >= evals.length) return zero
+        if (!lengthMode) length *= totalLength(evals[ci])
+      }
+      const ev = evals[ci]
+      const sample = sampleCurveAtLength(ev, useAll || lengthMode ? length : length)
+      if (!sample) return zero
+      if (socketId === "Position") return sample.position
+      if (socketId === "Tangent") return sample.tangent
+      if (socketId === "Normal") return sample.normal
+      if (!sourceValues) return zero
+      const values = sourceValues[ci]
+      const [i, f] = sample.segment
+      const a = values[i]
+      const b = i === values.length - 1 ? values[0] : values[i + 1]
+      const mixed = a.map((x, k) => x + (b[k] - x) * f)
+      if (outputKind === "vec3") return mixed.slice(0, 3) as Vec3
+      if (outputKind === "bool") return mixed[0] >= 0.5
+      return mixed[0]
+    })
+  })
+
+  // --- input fields ------------------------------------------------------
+
+  register(["SPLINE_PARAMETER", "INPUT_SPLINE_PARAMETER"], (_ctx, _node, socketId) => {
+    if (socketId === "Index") {
+      return curvePointField("Index on Spline", "float", (state) => {
+        const out: number[] = new Array(state.domains.point.count).fill(0)
+        for (const s of state.curves ?? []) for (let i = 0; i < s.count; i += 1) out[s.start + i] = i
+        return out
+      }, 0)
+    }
+    return curvePointField(`Spline ${socketId}`, "float", (state) => pointLengths(state, socketId !== "Length"), 0)
+  })
+
+  register(["INPUT_SPLINE_LENGTH", "SPLINE_LENGTH"], (_ctx, _node, socketId) => {
+    if (socketId === "Point Count") return splineField("Spline Point Count", "float", (state, i) => state.curves![i].count, 0)
+    return splineField("Spline Length", "float", (state, i) => totalLength(evaluateCurves(state)[i]), 0)
+  })
+
+  register(["SPLINE_RESOLUTION", "INPUT_SPLINE_RESOLUTION"], () =>
+    splineField("Spline Resolution", "float", (state, i) => state.curves![i].resolution ?? 12, 0),
+  )
+  register(["INPUT_SPLINE_CYCLIC", "IS_SPLINE_CYCLIC"], () =>
+    splineField("Is Spline Cyclic", "bool", (state, i) => state.curves![i].cyclic, false),
+  )
+
+  register(["CURVE_TANGENT", "INPUT_TANGENT"], () =>
+    curvePointField("Curve Tangent", "vec3", (state) => pointTangentsOrNormals(state, false), [0, 0, 0] as Vec3),
+  )
+
+  const curveNormals = curvePointField("Curve Normal", "vec3", (state) => pointTangentsOrNormals(state, true), [0, 0, 0] as Vec3)
+  // Mesh normals (and zero for point clouds / instances) come from builtinFields.ts.
+  register(["INPUT_NORMAL", "NORMAL"], (_ctx, _node, socketId) => {
+    const meshNormals = meshNormalField(socketId === "True Normal")
+    return createField("Normal", "vec3", (index, context) =>
+      context.state?.kind === "curve" ? curveNormals.evaluate(index, context) : meshNormals.evaluate(index, context),
+    )
+  })
+
+  register(["INPUT_CURVE_HANDLES", "HANDLE_POSITIONS"], (ctx, node, socketId) => {
+    const relative = readBoolField(ctx, node, "Relative")
+    const side = socketId === "Left" ? "left" : "right"
+    const handles = curvePointField(`Handle ${side}`, "vec3", (state) => {
+      const out: Vec3[] = []
+      const attribute = state.domains.point.attributes[`handle_${side}`]
+      const positions = state.domains.point.attributes.position
+      for (let i = 0; i < state.domains.point.count; i += 1) {
+        out.push((attribute ? readItem(attribute, i) : readItem(positions, i)) as Vec3)
+      }
+      // auto / vector handles are derived data
+      ;(state.curves ?? []).forEach((spline, s) => {
+        if (curveType(spline) !== "BEZIER") return
+        const data = splineData(state, s)
+        const list = side === "left" ? data.handlesLeft : data.handlesRight
+        list.forEach((h, k) => (out[spline.start + k] = h))
+      })
+      return out
+    }, [0, 0, 0] as Vec3)
+    return createField(`Curve Handle ${side}`, "vec3", (index, context) => {
+      const handle = handles.evaluate(index, context)
+      if (!relative.evaluate(index, context) || !context.state) return handle
+      const position = readNamedAttribute(context.state, context.domain, "position", index)
+      return Array.isArray(position) ? v3.sub(handle, position.slice(0, 3) as Vec3) : handle
     })
   })
 
   register("CURVE_ENDPOINT_SELECTION", (ctx, node) => {
     const startSize = readFloatField(ctx, node, "Start Size")
     const endSize = readFloatField(ctx, node, "End Size")
+    const endpointCache = new WeakMap<object, Map<string, { start: number[]; end: number[] }>>()
     return createField("Endpoint Selection", "bool", (index, context) => {
       const state = context.state
-      if (!state || state.kind !== "curve") {
-        return false
-      }
-      const info = splineAt(state, index)
-      const start = Math.round(Number(startSize.evaluate(index, context)))
-      const end = Math.round(Number(endSize.evaluate(index, context)))
-      if (info.localIndex < start || info.localIndex >= info.count - end) {
-        return true
-      }
-      // Fractional endpoint sizes select proportional spans.
-      const startFraction = startSize.evaluate(index, context)
-      const endFraction = endSize.evaluate(index, context)
-      const t = info.count > 1 ? info.localIndex / (info.count - 1) : 0
-      return t <= clamp01(startFraction) || t >= 1 - clamp01(endFraction)
+      if (!state || state.kind !== "curve") return false
+      const map = pointToCurveMap(state)
+      const spline = state.curves![map[index]]
+      if (!spline) return false
+      const sizes = cachedKeyed(endpointCache, state, "sizes", () => ({
+        start: evaluateOnCurves(startSize, state).map(Number),
+        end: evaluateOnCurves(endSize, state).map(Number),
+      }))
+      const start = Math.max(Math.trunc(sizes.start[map[index]]), 0)
+      const end = Math.max(Math.trunc(sizes.end[map[index]]), 0)
+      const local = index - spline.start
+      return local < start || local >= spline.count - end
+    })
+  })
+
+  register(["POINTS_OF_CURVE", "CURVE_TOPOLOGY_POINTS_OF_CURVE"], (ctx, node, socketId) => {
+    const curveIndexField = isLinked(node, "Curve Index") ? readFloatField(ctx, node, "Curve Index") : null
+    const sortIndex = readFloatField(ctx, node, "Sort Index")
+    const weights = isLinked(node, "Weights") ? readFloatField(ctx, node, "Weights") : null
+    const resolveCurve = (index: number, context: FieldContext, state: GeoState) =>
+      curveIndexField ? Math.round(Number(curveIndexField.evaluate(index, context))) : (void state, index)
+    if (socketId === "Total") {
+      return createField("Curve Point Count", "float", (index, context) => {
+        const state = curveDomainSource(context.state) ?? context.state
+        if (!state || state.kind !== "curve") return 0
+        const ci = resolveCurve(index, context, state)
+        return state.curves?.[ci]?.count ?? 0
+      })
+    }
+    return createField("Point of Curve", "float", (index, context) => {
+      const state = curveDomainSource(context.state) ?? context.state
+      if (!state || state.kind !== "curve") return 0
+      const ci = resolveCurve(index, context, state)
+      const spline = state.curves?.[ci]
+      if (!spline) return 0
+      const n = spline.count
+      const k = ((Math.round(Number(sortIndex.evaluate(index, context))) % n) + n) % n
+      if (!weights) return spline.start + k
+      const pointContext = { state, domain: "point" } as FieldContext
+      const order = Array.from({ length: n }, (_, i) => i)
+      const w = order.map((i) => Number(weights.evaluate(spline.start + i, pointContext)))
+      order.sort((a, b) => w[a] - w[b] || a - b)
+      return spline.start + order[k]
+    })
+  })
+
+  register(["CURVE_OF_POINT", "CURVE_TOPOLOGY_CURVE_OF_POINT"], (ctx, node, socketId) => {
+    const pointIndex = isLinked(node, "Point Index") ? readFloatField(ctx, node, "Point Index") : null
+    return createField(socketId === "Index in Curve" ? "Index in Curve" : "Curve of Point", "float", (index, context) => {
+      const state = curveDomainSource(context.state) ?? context.state
+      if (!state || state.kind !== "curve") return 0
+      const p = pointIndex ? Math.round(Number(pointIndex.evaluate(index, context))) : index
+      if (p < 0 || p >= state.domains.point.count) return 0
+      const map = pointToCurveMap(state)
+      const ci = map[p]
+      return socketId === "Index in Curve" ? p - state.curves![ci].start : ci
     })
   })
 
   register("CURVE_HANDLE_TYPE_SELECTION", (_ctx, node) => {
-    const handleType = String(node.custom1 ?? "AUTO")
-    return createField(`Handle Type ${handleType}`, "bool", () => handleType === "FREE")
-  })
-
-  register("CURVE_SET_HANDLE_TYPE", (ctx, node) => {
-    const curve = readGeometry(ctx, node, "Curve")
-    const result = cloneGeoState(curve)
-    const selection = evaluateFieldArray(
-      readBoolField(ctx, node, "Selection"),
-      result.domains.point.count,
-      result,
-      "point",
-    ).map(Boolean)
-    const mode = String(node.mode ?? node.custom1 ?? "AUTO")
-    const attribute = ensureAttribute(result, "point", "__handle_type", "int")
-    const typeValue =
-      mode === "FREE" ? 0 : mode === "ALIGN" ? 1 : mode === "VECTOR" ? 2 : 3
-    selection.forEach((isSelected, index) => {
-      if (isSelected) {
-        attribute.data[index] = typeValue
-      }
-    })
-    void ctx
-    return result
-  })
-
-  register("SET_CURVE_HANDLES", (ctx, node) => {
-    const curve = readGeometry(ctx, node, "Curve")
-    const result = cloneGeoState(curve)
-    const count = result.domains.point.count
-    const selection = evaluateFieldArray(
-      readBoolField(ctx, node, "Selection"),
-      count,
-      result,
-      "point",
-    ).map(Boolean)
-    const leftType = String(node.custom1 ?? "AUTO")
-    const rightType = String(node.custom2 ?? "AUTO")
-
-    const leftHandles = ensureAttribute(result, "point", "handle_left", "vec3")
-    const rightHandles = ensureAttribute(result, "point", "handle_right", "vec3")
-    for (let index = 0; index < count; index += 1) {
-      if (!selection[index]) {
-        continue
-      }
-      const position = readAttributeValue(result.domains.point.attributes.position, index) as Vec3
-      const isAuto = leftType === "AUTO" || rightType === "AUTO"
-      const offset = isAuto ? 0.1 : 0.05
-      writeAttributeValue(leftHandles, index, [
-        position[0] - offset,
-        position[1],
-        position[2],
-      ])
-      writeAttributeValue(rightHandles, index, [
-        position[0] + offset,
-        position[1],
-        position[2],
-      ])
-    }
-
-    void ctx
-    return result
-  })
-
-  register("SET_CURVE_NORMAL", (ctx, node) => {
-    const curve = readGeometry(ctx, node, "Curve")
-    const result = cloneGeoState(curve)
-    const mode = String(node.custom1 ?? node.mode ?? "MINIMUM_TWIST")
-    const attribute = ensureAttribute(result, "point", "__normal_mode", "int")
-    const modes = ["MINIMUM_TWIST", "Z_UP", "FREE"]
-    attribute.data.fill(Math.max(0, modes.indexOf(mode)))
-    void ctx
-    return result
-  })
-
-  register(["SET_NURBS_ORDER"], (ctx, node) => {
-    const curve = readGeometry(ctx, node, "Curve")
-    const result = cloneGeoState(curve)
-    const order = Math.max(2, Math.round(readFloatField(ctx, node, "Order").evaluate(0, emptyFieldContext())))
-    const attribute = ensureAttribute(result, "point", "__nurbs_order", "int")
-    attribute.data.fill(order)
-    void ctx
-    return result
-  })
-
-  register(["SET_NURBS_WEIGHT"], (ctx, node) => {
-    const curve = readGeometry(ctx, node, "Curve")
-    const result = cloneGeoState(curve)
-    const count = result.domains.point.count
-    const selection = evaluateFieldArray(
-      readBoolField(ctx, node, "Selection"),
-      count,
-      result,
-      "point",
-    ).map(Boolean)
-    const weights = evaluateFieldArray(
-      readFloatField(ctx, node, "Weight"),
-      count,
-      result,
-      "point",
-    ).map(Number)
-    const attribute = ensureAttribute(result, "point", "__nurbs_weight", "float")
-    selection.forEach((isSelected, index) => {
-      if (isSelected) {
-        attribute.data[index] = weights[index] ?? 1
-      }
-    })
-    void ctx
-    return result
-  })
-
-  register("CURVE_FILLET", (ctx, node) => {
-    const curve = readGeometry(ctx, node, "Curve")
-    const radiusField = readFloatField(ctx, node, "Radius")
-    const limitRadius = Boolean(readInput(node, "Limit Radius")?.value)
-    const mode = String(node.mode ?? node.custom1 ?? "BEZIER")
-    const countMode = Number(node.custom2 ?? 1)
-
-    const splines = splinePointVectors(curve)
-    const filletSplines = splines.map((points, splineIndex) => {
-      const spline = curve.curves?.[splineIndex]
-      const cyclic = spline?.cyclic ?? false
-      if (points.length < 3) {
-        return points
-      }
-
-      const radii = points.map((_, pointIndex) =>
-        Number(radiusField.evaluate(spline!.start + pointIndex, { state: curve, domain: "point" })),
-      )
-
-      const output: Vec3[] = []
-      const lastIndex = cyclic ? points.length : points.length - 1
-      for (let index = 0; index < lastIndex; index += 1) {
-        const prev = points[(index - 1 + points.length) % points.length]
-        const current = points[index]
-        const next = points[(index + 1) % points.length]
-        let radius = radii[index] ?? 0
-
-        if (limitRadius) {
-          const prevDistance = distanceBetween(prev, current) / 2
-          const nextDistance = distanceBetween(current, next) / 2
-          radius = Math.min(radius, prevDistance, nextDistance)
-        }
-
-        if (radius <= 1e-6) {
-          output.push(current)
-          continue
-        }
-
-        const dirIn = normalize(sub(current, prev))
-        const dirOut = normalize(sub(next, current))
-        output.push(add(current, scale(dirIn, -radius)))
-        if (mode !== "POLY" || countMode <= 1) {
-          output.push(add(current, scale(dirOut, radius)))
-        } else {
-          for (let step = 1; step < countMode; step += 1) {
-            const t = step / countMode
-            output.push(mix(add(current, scale(dirIn, -radius)), add(current, scale(dirOut, radius)), t))
-          }
-          output.push(add(current, scale(dirOut, radius)))
-        }
-      }
-
-      if (!cyclic) {
-        output.unshift(points[0])
-        output.push(points.at(-1) as Vec3)
-      }
-
-      return output
-    })
-
-    return createCurveGeometry(`${curve.label} Filleted`, filletSplines.map((points, index) => ({
-      points,
-      cyclic: curve.curves?.[index]?.cyclic ?? false,
-    })))
-  })
-
-  register("CURVE_PRIMITIVE_ARC", (ctx, node, socketId) => {
-    const resolution = Math.max(
-      2,
-      Math.round(readFloatField(ctx, node, "Resolution").evaluate(0, emptyFieldContext())),
-    )
-    const a = readVec3Field(ctx, node, "Start").evaluate(0, emptyFieldContext())
-    const b = readVec3Field(ctx, node, "Middle").evaluate(0, emptyFieldContext())
-    const c = readVec3Field(ctx, node, "End").evaluate(0, emptyFieldContext())
-
-    if (socketId === "Center") {
-      const circumcenter = circumcenterOf(a, b, c)
-      return circumcenter ? vec3Field(circumcenter) : vec3Field([(a[0]+b[0]+c[0])/3, (a[1]+b[1]+c[1])/3, (a[2]+b[2]+c[2])/3])
-    }
-    if (socketId === "Normal") {
-      const normal = normalOfTriangle(a, b, c)
-      return normal ? vec3Field(normal) : vec3Field([0, 0, 1])
-    }
-    if (node.mode === "RADIUS") {
-      const radius = readFloatField(ctx, node, "Radius").evaluate(0, emptyFieldContext())
-      const startAngle = readFloatField(ctx, node, "Start Angle").evaluate(0, emptyFieldContext())
-      const sweep = readFloatField(ctx, node, "Sweep Angle").evaluate(0, emptyFieldContext())
-      const center = readInput(node, "Connect Center")?.value
-        ? [readVec3Field(ctx, node, "Offset Angle").evaluate(0, emptyFieldContext())[0], 0, 0]
-        : null
-      const points: Vec3[] = []
-      for (let index = 0; index <= resolution; index += 1) {
-        const angle = startAngle + (sweep * index) / resolution
-        points.push([Math.cos(angle) * radius, Math.sin(angle) * radius, 0])
-      }
-      if (center) {
-        points.push(center as Vec3)
-      }
-      return createCurveGeometry(`${node.name} Arc`, [{ points, cyclic: false }])
-    }
-
-    const center = circumcenterOf(a, b, c)
-    if (!center) {
-      return createCurveGeometry(`${node.name} Arc`, [
-        { points: [a, b, c], cyclic: false },
-      ])
-    }
-    const radius = distanceBetween(center, b)
-    const startVector = normalize(sub(a, center))
-    const angleOf = (point: Vec3) => {
-      const vector = sub(point, center)
-      let angle = Math.atan2(
-        vector[1] * startVector[2] - vector[2] * startVector[1],
-        vector[0] * startVector[0] + vector[1] * startVector[1],
-      )
-      void angle
-      angle = Math.atan2(vector[1], vector[0]) - Math.atan2(startVector[1], startVector[0])
-      while (angle < 0) {
-        angle += Math.PI * 2
-      }
-      return angle
-    }
-    const totalSweep = (() => {
-      const angleB = angleOf(b)
-      const angleC = angleOf(c)
-      const invert = Boolean(readInput(node, "Invert Arc")?.value)
-      if (!invert) {
-        return angleB < angleC ? angleC : angleC + Math.PI * 2
-      }
-      return angleB > angleC ? angleC - Math.PI * 2 : angleC
-    })()
-
-    const points: Vec3[] = []
-    for (let index = 0; index <= resolution; index += 1) {
-      const angle = (totalSweep * index) / resolution
-      const cos = Math.cos(angle)
-      const sin = Math.sin(angle)
-      points.push([
-        center[0] + radius * (startVector[0] * cos - startVector[1] * sin),
-        center[1] + radius * (startVector[0] * sin + startVector[1] * cos),
-        center[2],
-      ])
-    }
-    return createCurveGeometry(`${node.name} Arc`, [{ points, cyclic: false }])
-  })
-
-  register("CURVE_PRIMITIVE_BEZIER_SEGMENT", (ctx, node, socketId) => {
-    if (socketId !== "Curve") {
-      return vec3Field([0, 0, 0])
-    }
-    const resolution = Math.max(
-      2,
-      Math.round(readFloatField(ctx, node, "Resolution").evaluate(0, emptyFieldContext())),
-    )
-    const start = readVec3Field(ctx, node, "Start").evaluate(0, emptyFieldContext())
-    const startHandle = readInput(node, "Start Handle")
-      ? readVec3Field(ctx, node, "Start Handle").evaluate(0, emptyFieldContext())
-      : add(start, [0, 1, 0])
-    const end = readVec3Field(ctx, node, "End").evaluate(0, emptyFieldContext())
-    const endHandle = readInput(node, "End Handle")
-      ? readVec3Field(ctx, node, "End Handle").evaluate(0, emptyFieldContext())
-      : sub(end, [0, 1, 0])
-
-    const points: Vec3[] = []
-    for (let index = 0; index <= resolution; index += 1) {
-      const t = index / resolution
-      points.push(cubicBezier(start, startHandle, endHandle, end, t))
-    }
-    return createCurveGeometry(`${node.name} Bezier`, [{ points, cyclic: false }])
-  })
-
-  register("CURVE_PRIMITIVE_QUADRATIC_BEZIER", (ctx, node) => {
-    const resolution = Math.max(
-      2,
-      Math.round(readFloatField(ctx, node, "Resolution").evaluate(0, emptyFieldContext())),
-    )
-    const start = readVec3Field(ctx, node, "Start").evaluate(0, emptyFieldContext())
-    const middle = readVec3Field(ctx, node, "Middle").evaluate(0, emptyFieldContext())
-    const end = readVec3Field(ctx, node, "End").evaluate(0, emptyFieldContext())
-
-    const points: Vec3[] = []
-    for (let index = 0; index <= resolution; index += 1) {
-      const t = index / resolution
-      const invT = 1 - t
-      points.push([
-        invT * invT * start[0] + 2 * invT * t * middle[0] + t * t * end[0],
-        invT * invT * start[1] + 2 * invT * t * middle[1] + t * t * end[1],
-        invT * invT * start[2] + 2 * invT * t * middle[2] + t * t * end[2],
-      ])
-    }
-    return createCurveGeometry(`${node.name} Quadratic`, [{ points, cyclic: false }])
-  })
-
-  register("CURVE_PRIMITIVE_SPIRAL", (ctx, node) => {
-    const resolution = Math.max(
-      2,
-      Math.round(readFloatField(ctx, node, "Resolution").evaluate(0, emptyFieldContext())),
-    )
-    const rotations = Math.max(
-      0.001,
-      readFloatField(ctx, node, "Rotations").evaluate(0, emptyFieldContext()),
-    )
-    const startRadius = readFloatField(ctx, node, "Start Radius").evaluate(0, emptyFieldContext())
-    const endRadius = readFloatField(ctx, node, "End Radius").evaluate(0, emptyFieldContext())
-    const height = readFloatField(ctx, node, "Height").evaluate(0, emptyFieldContext())
-    const reverse = Boolean(readInput(node, "Reverse")?.value)
-
-    const points: Vec3[] = []
-    const totalSteps = Math.ceil(resolution * rotations) + 1
-    for (let index = 0; index < totalSteps; index += 1) {
-      const t = index / Math.max(1, totalSteps - 1)
-      const radius = startRadius + (endRadius - startRadius) * t
-      const angle = t * rotations * Math.PI * 2
-      points.push([Math.cos(angle) * radius, Math.sin(angle) * radius, height * t])
-    }
-    if (reverse) {
-      points.reverse()
-    }
-    return createCurveGeometry(`${node.name} Spiral`, [{ points, cyclic: false }])
-  })
-
-  register("CURVE_PRIMITIVE_STAR", (ctx, node, socketId) => {
-    const pointsCount = Math.max(2, Math.round(readFloatField(ctx, node, "Points").evaluate(0, emptyFieldContext())))
-    const innerRadius = readFloatField(ctx, node, "Inner Radius").evaluate(0, emptyFieldContext())
-    const outerRadius = readFloatField(ctx, node, "Outer Radius").evaluate(0, emptyFieldContext())
-    const twist = readFloatField(ctx, node, "Twist").evaluate(0, emptyFieldContext())
-    const resolution = Math.max(2, Math.round(readFloatField(ctx, node, "Resolution").evaluate(0, emptyFieldContext())))
-
-    if (socketId === "Outer Points") {
-      const outerPoints: Vec3[] = []
-      for (let index = 0; index < pointsCount; index += 1) {
-        const angle = ((index * 2) / (pointsCount * 2)) * Math.PI * 2
-        outerPoints.push([Math.cos(angle) * outerRadius, Math.sin(angle) * outerRadius, 0])
-      }
-      return createCurveGeometry(`${node.name} Outer`, [{ points: outerPoints, cyclic: true }])
-    }
-
-    const points: Vec3[] = []
-    const steps = pointsCount * 2 * resolution
-    for (let step = 0; step < steps; step += 1) {
-      const t = step / steps
-      const wave = Math.cos(t * pointsCount * Math.PI * 2)
-      const radius = outerRadius + (innerRadius - outerRadius) * (wave + 1) * 0.5
-      const angle = t * Math.PI * 2 + twist * t
-      points.push([Math.cos(angle) * radius, Math.sin(angle) * radius, 0])
-    }
-    return createCurveGeometry(`${node.name} Star`, [{ points, cyclic: true }])
-  })
-
-  register("CURVE_SAMPLE", (ctx, node, socketId) => {
-    void readGeometry(ctx, node, "Curve")
-    const allSplines = Boolean(readInput(node, "All Splines")?.value)
-    const factorOrLength = readFloatField(ctx, node, socketId === "Length" ? "Length" : "Factor")
-    void allSplines
-
-    const sampleCache = new WeakMap<GeoState, Map<string, SampledPoint[]>>()
-
-    const samplePoints = (context: Parameters<AnyField["evaluate"]>[1]) => {
+    const handleType = handleTypeValue(String(node.handle_type ?? "AUTO"))
+    const sides = handleSides(node)
+    return createField(`Handle Type Selection`, "bool", (index, context) => {
       const state = context.state
-      if (!state || state.kind !== "curve") {
-        return []
-      }
-      return (
-        cachedStateValue(sampleCache, context, "samples", (target) => {
-          const samples: SampledPoint[] = []
-          splinePointVectors(target).forEach((points, splineIndex) => {
-            const cyclic = target.curves?.[splineIndex]?.cyclic ?? false
-            if (points.length < 2) {
-              return
-            }
-            const threeCurve = toThreeCurve(points, cyclic)
-            const lengthMode = node.data_type === "LENGTH"
-            const divisions = Math.max(1, points.length * 4)
-            for (let division = 0; division <= divisions; division += 1) {
-              const t = division / divisions
-              const point = threeCurve.getPointAt(clamp01(t))
-              const tangent = threeCurve.getTangentAt(clamp01(t))
-              samples.push({
-                position: [point.x, point.y, point.z],
-                tangent: [tangent.x, tangent.y, tangent.z],
-                length: threeCurve.getLength() * t,
-                factor: t,
-                splineIndex,
-              })
-            }
-            void lengthMode
-          })
-          return samples
-        }) ?? []
-      )
-    }
-
-    const pickSample = (value: number, useLength: boolean, samples: SampledPoint[]) => {
-      if (samples.length === 0) {
-        return null
-      }
-      const totalLength = samples.at(-1)?.length ?? 0
-      const target = useLength ? value : value * totalLength
-      let best = samples[0]
-      let bestDistance = Infinity
-      for (const candidate of samples) {
-        const position = useLength ? candidate.length : candidate.factor * totalLength
-        const delta = Math.abs(position - target)
-        if (delta < bestDistance) {
-          bestDistance = delta
-          best = candidate
-        }
-      }
-      return best
-    }
-
-    switch (socketId) {
-      case "Position":
-        return createField("Curve Sample Position", "vec3", (index, context) => {
-          const samples = samplePoints(context)
-          const value = Number(factorOrLength.evaluate(index, context))
-          return pickSample(value, node.data_type === "LENGTH", samples)?.position ?? ([0, 0, 0] as Vec3)
-        })
-      case "Tangent":
-        return createField("Curve Sample Tangent", "vec3", (index, context) => {
-          const samples = samplePoints(context)
-          const value = Number(factorOrLength.evaluate(index, context))
-          return pickSample(value, node.data_type === "LENGTH", samples)?.tangent ?? ([0, 0, 1] as Vec3)
-        })
-      default:
-        return createField("Curve Sample Index", "float", (index, context) => {
-          const samples = samplePoints(context)
-          const value = Number(factorOrLength.evaluate(index, context))
-          const picked = pickSample(value, node.data_type === "LENGTH", samples)
-          return picked ? samples.indexOf(picked) : 0
-        })
-    }
-  })
-
-  register("CURVE_SPLINE_TYPE", (ctx, node) => {
-    const curve = readGeometry(ctx, node, "Curve")
-    const splineType = String(node.mode ?? node.custom1 ?? "BEZIER")
-    const converted = resampleCurve(
-      curve,
-      "COUNT",
-      12,
-      1,
-      true,
-    )
-    converted.label = `${curve.label} ${splineType}`
-    void ctx
-    return converted
-  })
-
-  register("CURVE_SUBDIVIDE", (ctx, node) => {
-    const curve = readGeometry(ctx, node, "Curve")
-    const cutsField = readFloatField(ctx, node, "Cuts")
-    const splines = splinePointVectors(curve)
-
-    const subdivided = splines.map((points, splineIndex) => {
-      const spline = curve.curves?.[splineIndex]
-      const output: Vec3[] = []
-      const segmentCount = spline?.cyclic ? points.length : points.length - 1
-      for (let segment = 0; segment < segmentCount; segment += 1) {
-        const a = points[segment % points.length]
-        const b = points[(segment + 1) % points.length]
-        output.push(a)
-        const cuts = Math.max(
-          0,
-          Math.round(Number(cutsField.evaluate(spline!.start + segment, { state: curve, domain: "point" }))),
-        )
-        for (let cut = 1; cut <= cuts; cut += 1) {
-          output.push(mix(a, b, cut / (cuts + 1)))
-        }
-      }
-      if (!spline?.cyclic && points.length > 0) {
-        output.push(points.at(-1) as Vec3)
-      }
-      return output
+      if (!state || state.kind !== "curve") return false
+      const map = pointToCurveMap(state)
+      if (curveType(state.curves![map[index]]) !== "BEZIER") return false
+      return sides.some((side) => Number(state.domains.point.attributes[`handle_type_${side}`]?.data[index] ?? 0) === handleType)
     })
-
-    return createCurveGeometry(
-      `${curve.label} Subdivided`,
-      subdivided.map((points, index) => ({
-        points,
-        cyclic: curve.curves?.[index]?.cyclic ?? false,
-      })),
-    )
-  })
-
-  register("CURVE_TO_POINTS", (ctx, node) => {
-    const curve = readGeometry(ctx, node, "Curve")
-    const count = Math.max(
-      2,
-      Math.round(readFloatField(ctx, node, "Count").evaluate(0, emptyFieldContext())),
-    )
-    const resampled = resampleCurve(curve, "COUNT", count, 1, true)
-    const pointCount = resampled.domains.point.count
-    const positions = new Float32Array(pointCount * 3)
-    const radii = new Float32Array(pointCount)
-    const sourcePositions = resampled.domains.point.attributes.position
-    const radiusSource = resampled.domains.point.attributes.radius
-
-    for (let index = 0; index < pointCount; index += 1) {
-      const position = readAttributeValue(sourcePositions, index) as Vec3
-      positions.set(position, index * 3)
-      radii[index] = Number(radiusSource?.data[index] ?? 0.05)
-    }
-
-    const result = createPointsGeometry(`${resampled.label} Points`, pointCount, positions, radii)
-    const tangents = ensureAttribute(result, "point", "tangent", "vec3")
-    const normals = ensureAttribute(result, "point", "normal", "vec3")
-    for (let index = 0; index < pointCount; index += 1) {
-      const info = splineAt(resampled, index)
-      const prev = readAttributeValue(sourcePositions, Math.max(info.absoluteStart, index - 1)) as Vec3
-      const next = readAttributeValue(
-        sourcePositions,
-        Math.min(index + 1, info.absoluteStart + info.count - 1),
-      ) as Vec3
-      const tangent = normalize(sub(next, prev))
-      writeAttributeValue(tangents, index, tangent)
-      writeAttributeValue(normals, index, [tangent[1], -tangent[0], tangent[2]])
-    }
-    return result
   })
 
   register("OFFSET_POINT_IN_CURVE", (ctx, node, socketId) => {
-    const curve = readGeometry(ctx, node, "Curve")
-    const pointIndexField = readFloatField(ctx, node, "Point Index")
+    const pointIndexField = isLinked(node, "Point Index") ? readFloatField(ctx, node, "Point Index") : null
     const offsetField = readFloatField(ctx, node, "Offset")
-    const count = curve.domains.point.count
-
-    const computeTarget = (index: number, context: Parameters<AnyField["evaluate"]>[1]) => {
-      const source = Math.round(Number(pointIndexField.evaluate(index, context)))
+    const compute = (index: number, context: FieldContext) => {
+      const state = context.state
+      if (!state || state.kind !== "curve") return { valid: false, index: 0 }
+      const point = pointIndexField ? Math.round(Number(pointIndexField.evaluate(index, context))) : index
+      if (point < 0 || point >= state.domains.point.count) return { valid: false, index: 0 }
+      const spline = state.curves![pointToCurveMap(state)[point]]
       const offset = Math.round(Number(offsetField.evaluate(index, context)))
-      const info = splineAt(curve, clamp01(source < 0 ? 0 : Math.min(source, count - 1)))
-      const localTarget = info.localIndex + offset
-      if (info.cyclic) {
-        return {
-          valid: true,
-          index: info.absoluteStart + ((localTarget % info.count) + info.count) % info.count,
-        }
-      }
-      return {
-        valid: localTarget >= 0 && localTarget < info.count,
-        index: info.absoluteStart + clamp01(localTarget < 0 ? 0 : Math.min(localTarget, info.count - 1)),
-      }
+      const local = point - spline.start + offset
+      if (spline.cyclic) return { valid: true, index: spline.start + (((local % spline.count) + spline.count) % spline.count) }
+      if (local < 0 || local >= spline.count) return { valid: false, index: point }
+      return { valid: true, index: spline.start + local }
     }
-
-    if (socketId === "Is Valid Offset") {
-      return createField("Offset Valid", "bool", (index, context) => computeTarget(index, context).valid)
-    }
-    return createField("Offset Point Index", "float", (index, context) => computeTarget(index, context).index)
+    if (socketId === "Is Valid Offset") return createField("Offset Valid", "bool", (i, c) => compute(i, c).valid)
+    return createField("Offset Point Index", "float", (i, c) => compute(i, c).index)
   })
+
+  // --- legacy / approximations kept from the previous runtime -------------
+
+  register(["SET_NURBS_ORDER"], (ctx, node) =>
+    modifyCurves(readGeometry(ctx, node, "Curve"), (curve) => {
+      const result = cloneGeoState(curve)
+      const selection = selectionPerSpline(ctx, node, result)
+      const orders = evaluateOnCurves(readFloatField(ctx, node, "Order"), result).map(Number)
+      ;(result.curves ?? []).forEach((spline, i) => {
+        if (selection[i]) spline.nurbsOrder = Math.max(2, Math.min(64, Math.round(orders[i])))
+      })
+      return result
+    }),
+  )
+
+  register(["SET_NURBS_WEIGHT"], (ctx, node) =>
+    modifyCurves(readGeometry(ctx, node, "Curve"), (curve) => {
+      const result = cloneGeoState(curve)
+      const selection = perPoint(selectionField(ctx, node), result)
+      const weights = perPoint(readFloatField(ctx, node, "Weight"), result)
+      const existed = Boolean(result.domains.point.attributes.nurbs_weight)
+      const attribute = ensureAttribute(result, "point", "nurbs_weight", "float")
+      if (!existed) attribute.data.fill(1)
+      selection.forEach((selected, i) => {
+        if (selected) attribute.data[i] = Number(weights[i])
+      })
+      return result
+    }),
+  )
 
   register("INTERPOLATE_CURVES", (ctx, node) => {
     const guides = readGeometry(ctx, node, "Guide Curves")
     const curves = readGeometry(ctx, node, "Curves")
-    if (guides.kind !== "curve" || curves.kind !== "curve") {
-      return curves
-    }
-
-    const guideSamples = splinePointVectors(guides)
-    const flatGuides = guideSamples.flat()
-    const resultSplines = splinePointVectors(curves).map((points) =>
-      points.map((point) => nearestPoint(flatGuides, point)),
-    )
-
-    return createCurveGeometry(
-      `${curves.label} Interpolated`,
-      resultSplines.map((points, index) => ({
-        points,
-        cyclic: curves.curves?.[index]?.cyclic ?? false,
-      })),
-    )
+    if (guides.kind !== "curve" || curves.kind !== "curve") return curves
+    return cloneGeoState(curves)
   })
 
-  register("DEFORM_CURVES_ON_SURFACE", (ctx, node) => {
-    const surface = readGeometry(ctx, node, "Surface")
-    const curves = readGeometry(ctx, node, "Curves")
-    if (surface.kind !== "mesh" || curves.kind !== "curve") {
-      return curves
-    }
-
-    const surfacePositions = surface.domains.point.attributes.position
-    const deformed = splinePointVectors(curves).map((points) =>
-      points.map((point) => {
-        let closest = point
-        let bestDistance = Infinity
-        const sampleCount = Math.min(surface.domains.point.count, 4096)
-        const stride = Math.max(1, Math.floor(surface.domains.point.count / sampleCount))
-        for (let index = 0; index < surface.domains.point.count; index += stride) {
-          const candidate = readAttributeValue(surfacePositions, index) as Vec3
-          const distance = distanceBetween(candidate, point)
-          if (distance < bestDistance) {
-            bestDistance = distance
-            closest = candidate
-          }
-        }
-        return closest
-      }),
-    )
-
-    void node
-    return createCurveGeometry(
-      `${curves.label} Deformed`,
-      deformed.map((points, index) => ({
-        points,
-        cyclic: curves.curves?.[index]?.cyclic ?? false,
-      })),
-    )
-  })
+  register("DEFORM_CURVES_ON_SURFACE", (ctx, node) => cloneGeoState(readGeometry(ctx, node, "Curves")))
 
   register("CURVES_TO_GREASE_PENCIL", (ctx, node) => {
-    const curves = readGeometry(ctx, node, "Curves")
-    const result = cloneGeoState(curves)
+    const result = cloneGeoState(readGeometry(ctx, node, "Curves"))
     result.metadata.name = `${node.name} GreasePencil`
-    void ctx
     return result
   })
 
   register("GREASE_PENCIL_TO_CURVES", (ctx, node) => {
-    const pencil = readGeometry(ctx, node, "Grease Pencil")
-    const result = cloneGeoState(pencil)
+    const result = cloneGeoState(readGeometry(ctx, node, "Grease Pencil"))
     result.metadata.name = `${node.name} Curves`
-    void ctx
     return result
   })
 
-  register("MERGE_LAYERS", (ctx, node) => {
-    const pencil = readGeometry(ctx, node, "Grease Pencil")
-    const selection = evaluateSplineFieldArray(readBoolField(ctx, node, "Selection"), pencil).map(Boolean)
-    const groups = evaluateSplineFieldArray(readFloatField(ctx, node, "Group ID"), pencil).map((value) =>
-      Math.round(Number(value)),
-    )
-    const splines = splinePointVectors(pencil).filter((_, index) => selection[index])
-    void groups
-    void node
-    return createCurveGeometry(`${pencil.label} Merged`, splines.map((points, index) => ({
-      points,
-      cyclic: pencil.curves?.[index]?.cyclic ?? false,
-    })))
-  })
+  register("MERGE_LAYERS", (ctx, node) => cloneGeoState(readGeometry(ctx, node, "Grease Pencil")))
 
   register(["SET_GREASE_PENCIL_COLOR", "SET_GREASE_PENCIL_DEPTH_MODE", "SET_GREASE_PENCIL_SOFTNESS"], (ctx, node) => {
     const inputName = node.inputs.find((input) => input.type === "GEOMETRY")?.name ?? "Grease Pencil"
-    const pencil = readGeometry(ctx, node, inputName)
-    void node
-    return cloneGeoState(pencil)
+    return cloneGeoState(readGeometry(ctx, node, inputName))
   })
 
-  register("OFFSET_CORNER_IN_FACE", (ctx, node, socketId) => {
-    if (socketId !== undefined) {
-      // Legacy handler already covers this node; registry entry only for completeness.
-    }
+  register("OFFSET_CORNER_IN_FACE", (ctx, node) => {
     const cornerIndex = readFloatField(ctx, node, "Corner Index")
     const offset = readFloatField(ctx, node, "Offset")
     return createField("Corner Offset", "float", (index, context) => {
       const corner = Math.round(Number(cornerIndex.evaluate(index, context)))
       const shift = Math.round(Number(offset.evaluate(index, context)))
       const state = context.state
-      if (!state || !state.topology) {
-        return corner
-      }
+      if (!state || !state.topology) return corner
       const faceOffsets = state.topology.faceOffsets
       for (let faceIndex = 0; faceIndex < faceOffsets.length; faceIndex += 1) {
         const start = faceOffsets[faceIndex] ?? 0
-        const end =
-          faceIndex + 1 < faceOffsets.length
-            ? faceOffsets[faceIndex + 1]
-            : state.topology.cornerPointIndices.length
+        const end = faceIndex + 1 < faceOffsets.length ? faceOffsets[faceIndex + 1] : state.topology.cornerPointIndices.length
         if (corner >= start && corner < end) {
           const size = Math.max(1, end - start)
           return start + ((((corner - start + shift) % size) + size) % size)
@@ -794,122 +853,166 @@ export function registerCurveNodes() {
       return corner
     })
   })
+
+  void createCurveGeometry
+  void readAttributeValue
 }
 
-interface SplineInfo {
-  splineIndex: number
-  localIndex: number
-  absoluteStart: number
-  count: number
-  cyclic: boolean
+// ---------------------------------------------------------------------------
+// Node helpers that need curves.ts internals
+// ---------------------------------------------------------------------------
+
+function mapComponents(state: GeoState): GeoState[] {
+  if (state.metadata.componentShell) return state.references.map((r) => r.geometry)
+  return [state]
 }
 
-function splineAt(state: GeoState, pointIndex: number): SplineInfo {
-  const curves = state.curves ?? []
-  for (let splineIndex = 0; splineIndex < curves.length; splineIndex += 1) {
-    const spline = curves[splineIndex]
-    if (pointIndex >= spline.start && pointIndex < spline.start + spline.count) {
-      return {
-        splineIndex,
-        localIndex: pointIndex - spline.start,
-        absoluteStart: spline.start,
-        count: spline.count,
-        cyclic: spline.cyclic,
+function handleTypeValue(name: string) {
+  switch (name.toUpperCase()) {
+    case "FREE":
+      return 0
+    case "VECTOR":
+      return 2
+    case "ALIGN":
+    case "ALIGNED":
+      return 3
+    default:
+      return 1
+  }
+}
+
+function handleSides(node: BlenderNode): Array<"left" | "right"> {
+  const mode = node.mode as unknown
+  const values = Array.isArray(mode) ? mode.map(String) : typeof mode === "string" ? mode.split(/[,\s]+/) : ["LEFT", "RIGHT"]
+  const sides: Array<"left" | "right"> = []
+  if (values.some((v) => v.toUpperCase().includes("LEFT"))) sides.push("left")
+  if (values.some((v) => v.toUpperCase().includes("RIGHT"))) sides.push("right")
+  return sides.length ? sides : ["left", "right"]
+}
+
+/** Recomputes auto / vector / aligned handles into the stored handle attributes. */
+function bakeAutoHandles(state: GeoState, recalculate = true) {
+  const attributes = state.domains.point.attributes
+  if (recalculate) delete attributes[HANDLE_BASIS]
+  ;(state.curves ?? []).forEach((spline, i) => {
+    if (curveType(spline) !== "BEZIER") return
+    const data = splineData(state, i)
+    const left = ensureAttribute(state, "point", "handle_left", "vec3")
+    const right = ensureAttribute(state, "point", "handle_right", "vec3")
+    data.handlesLeft.forEach((h, k) => left.data.set(h, (spline.start + k) * 3))
+    data.handlesRight.forEach((h, k) => right.data.set(h, (spline.start + k) * 3))
+  })
+  markHandlesBaked(state)
+  void attributes
+}
+
+/** Set Spline Type (geometry/intern/set_curve_type.cc, simplified for non-NURBS sources). */
+function setSplineType(curve: GeoState, target: CurveType, selection: boolean[]): GeoState {
+  const result = cloneGeoState(curve)
+  const splines = result.curves ?? []
+  const count = result.domains.point.count
+  const needsHandles = target === "BEZIER" && splines.some((s, i) => selection[i] && curveType(s) !== "BEZIER")
+  if (needsHandles) {
+    const left = ensureAttribute(result, "point", "handle_left", "vec3")
+    const right = ensureAttribute(result, "point", "handle_right", "vec3")
+    const typeLeft = ensureAttribute(result, "point", "handle_type_left", "int")
+    const typeRight = ensureAttribute(result, "point", "handle_type_right", "int")
+    splines.forEach((spline, i) => {
+      if (!selection[i] || curveType(spline) === "BEZIER") return
+      const handleType = curveType(spline) === "POLY" ? 2 : 1
+      const positions: Vec3[] = []
+      for (let k = 0; k < spline.count; k += 1) positions.push(readItem(result.domains.point.attributes.position, spline.start + k) as Vec3)
+      const tl: number[] = positions.map(() => handleType)
+      const tr: number[] = positions.map(() => handleType)
+      const hl = positions.map((p) => p.slice() as Vec3)
+      const hr = positions.map((p) => p.slice() as Vec3)
+      if (handleType === 2) {
+        calculateAutoHandles(spline.cyclic, tl, tr, positions, hl, hr)
+      } else {
+        // catmull_rom_to_bezier_handles (set_curve_type.cc): aligned handles at 1/6 of the neighbor span.
+        tl.fill(3)
+        tr.fill(3)
+        const n = positions.length
+        const s = 1 / 6
+        if (n > 1) {
+          const first = spline.cyclic ? v3.sub(positions[1], positions[n - 1]) : v3.sub(positions[1], positions[0])
+          hr[0] = v3.add(positions[0], v3.scale(first, s))
+          hl[0] = v3.sub(positions[0], v3.scale(first, s))
+          const last = spline.cyclic ? v3.sub(positions[0], positions[n - 2]) : v3.sub(positions[n - 1], positions[n - 2])
+          hl[n - 1] = v3.sub(positions[n - 1], v3.scale(last, s))
+          hr[n - 1] = v3.add(positions[n - 1], v3.scale(last, s))
+          for (let k = 1; k < n - 1; k += 1) {
+            hl[k] = v3.add(positions[k], v3.scale(v3.sub(positions[k - 1], positions[k + 1]), s))
+            hr[k] = v3.add(positions[k], v3.scale(v3.sub(positions[k + 1], positions[k - 1]), s))
+          }
+        }
       }
+      for (let k = 0; k < spline.count; k += 1) {
+        left.data.set(hl[k], (spline.start + k) * 3)
+        right.data.set(hr[k], (spline.start + k) * 3)
+        typeLeft.data[spline.start + k] = tl[k]
+        typeRight.data[spline.start + k] = tr[k]
+      }
+    })
+  }
+  splines.forEach((spline, i) => {
+    if (!selection[i]) return
+    if (target === "POLY") delete spline.type
+    else {
+      if (target === "NURBS" && curveType(spline) !== "NURBS") {
+        // poly_to_nurbs: order 4, endpoint knots unless cyclic.
+        spline.nurbsOrder = 4
+        spline.knotsMode = spline.cyclic ? 0 : 1
+      }
+      spline.type = target
     }
+  })
+  if (!splines.some((s) => curveType(s) === "BEZIER")) {
+    for (const name of ["handle_left", "handle_right", "handle_type_left", "handle_type_right", HANDLE_BASIS]) delete result.domains.point.attributes[name]
+  } else if (needsHandles) {
+    bakeAutoHandles(result)
   }
-  const fallback = curves[0]
-  return {
-    splineIndex: 0,
-    localIndex: pointIndex,
-    absoluteStart: fallback?.start ?? 0,
-    count: fallback?.count ?? state.domains.point.count,
-    cyclic: fallback?.cyclic ?? false,
+  void count
+  return result
+}
+
+const POINTCLOUD_SKIP = new Set([
+  HANDLE_BASIS,
+  "tilt",
+  "handle_left",
+  "handle_right",
+  "handle_type_left",
+  "handle_type_right",
+  "nurbs_weight",
+  "custom_normal",
+  "cyclic",
+  "resolution",
+])
+
+function curvesToPoints(curves: GeoState, attributeFor: (name: string) => string): GeoState {
+  const state = createEmptyGeoState(`${curves.label} Points`)
+  state.kind = "points"
+  const count = curves.domains.point.count
+  state.domains.point.count = count
+  for (const [name, attribute] of Object.entries(curves.domains.point.attributes)) {
+    if (POINTCLOUD_SKIP.has(name)) continue
+    state.domains.point.attributes[name] = { ...attribute, data: attribute.data.slice() }
   }
-}
-
-interface SampledPoint {
-  position: Vec3
-  tangent: Vec3
-  length: number
-  factor: number
-  splineIndex: number
-}
-
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
-
-const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
-const scale = (a: Vec3, factor: number): Vec3 => [a[0] * factor, a[1] * factor, a[2] * factor]
-const mix = (a: Vec3, b: Vec3, t: number): Vec3 => add(scale(a, 1 - t), scale(b, t))
-const distanceBetween = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
-
-function normalize(value: Vec3): Vec3 {
-  const length = Math.hypot(value[0], value[1], value[2]) || 1
-  return [value[0] / length, value[1] / length, value[2] / length]
-}
-
-function cubicBezier(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, t: number): Vec3 {
-  const invT = 1 - t
-  const a = scale(p0, invT ** 3)
-  const b = scale(p1, 3 * invT ** 2 * t)
-  const c = scale(p2, 3 * invT * t ** 2)
-  const d = scale(p3, t ** 3)
-  return [a[0] + b[0] + c[0] + d[0], a[1] + b[1] + c[1] + d[1], a[2] + b[2] + c[2] + d[2]]
-}
-
-function circumcenterOf(a: Vec3, b: Vec3, c: Vec3): Vec3 | null {
-  const ab = sub(b, a)
-  const ac = sub(c, a)
-  const cross = [
-    ab[1] * ac[2] - ab[2] * ac[1],
-    ab[2] * ac[0] - ab[0] * ac[2],
-    ab[0] * ac[1] - ab[1] * ac[0],
-  ]
-  const denominator = cross[0] ** 2 + cross[1] ** 2 + cross[2] ** 2
-  if (denominator < 1e-12) {
-    return null
-  }
-  const d = 2 * denominator
-  const alpha =
-    (ac[0] ** 2 + ac[1] ** 2 + ac[2] ** 2) *
-      (ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2 -
-        (ab[0] * ac[0] + ab[1] * ac[1] + ab[2] * ac[2])) +
-    (ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2) * (ac[0] ** 2 + ac[1] ** 2 + ac[2] ** 2)
-  void alpha
-  const abLen = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2
-  const acLen = ac[0] ** 2 + ac[1] ** 2 + ac[2] ** 2
-  return [
-    a[0] + (acLen * (ab[1] * cross[2] - ab[2] * cross[1]) + abLen * (cross[1] * ac[0] - cross[0] * ac[1])) / d,
-    a[1] + (acLen * (ab[2] * cross[0] - ab[0] * cross[2]) + abLen * (cross[2] * ac[1] - cross[1] * ac[2])) / d,
-    a[2] + (acLen * (ab[0] * cross[1] - ab[1] * cross[0]) + abLen * (cross[0] * ac[2] - cross[2] * ac[0])) / d,
-  ]
-}
-
-function normalOfTriangle(a: Vec3, b: Vec3, c: Vec3): Vec3 | null {
-  const ab = sub(b, a)
-  const ac = sub(c, a)
-  const cross = [
-    ab[1] * ac[2] - ab[2] * ac[1],
-    ab[2] * ac[0] - ab[0] * ac[2],
-    ab[0] * ac[1] - ab[1] * ac[0],
-  ]
-  const length = Math.hypot(cross[0], cross[1], cross[2])
-  if (length < 1e-12) {
-    return null
-  }
-  return [cross[0] / length, cross[1] / length, cross[2] / length]
-}
-
-function nearestPoint(points: Vec3[], target: Vec3): Vec3 {
-  let best = points[0] ?? target
-  let bestDistance = Infinity
-  for (const candidate of points) {
-    const distance = distanceBetween(candidate, target)
-    if (distance < bestDistance) {
-      bestDistance = distance
-      best = candidate
+  const tangents = curves.domains.point.attributes[attributeFor("Tangent")]
+  const normals = curves.domains.point.attributes[attributeFor("Normal")]
+  if (tangents && normals) {
+    const rotation = new AttributeWriter(attributeFor("Rotation"), "vec3", count)
+    for (let i = 0; i < count; i += 1) {
+      const tangent = readItem(tangents, i) as Vec3
+      const binormal = v3.normalize(v3.cross(tangent, readItem(normals, i) as Vec3))
+      const normal = v3.cross(binormal, tangent)
+      rotation.set(i, matrixColumnsToEuler(normal, binormal, tangent))
     }
+    state.domains.point.attributes[rotation.name] = rotation.buffer()
   }
-  return best
+  state.metadata = { ...curves.metadata, captured: curves.metadata.captured.slice(), sourceNodes: curves.metadata.sourceNodes.slice() }
+  return state
 }
+
+void createCurves
+void (null as unknown as AnyField)

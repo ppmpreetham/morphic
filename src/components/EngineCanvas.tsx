@@ -12,6 +12,7 @@ import {
 import * as THREE from "three"
 import { OrbitControls } from "@react-three/drei"
 import { executeNodeTree, executeNodeTreeWithGpu } from "../engine/graph"
+import { useWebGpuAdapter } from "./useWebGpuAdapter"
 import { buildPreviewPackets, reconcilePreviewPackets, type PreviewPacket } from "../engine/preview"
 import type { BlenderNodeTree, GeoState, Vec3 } from "../engine/types"
 
@@ -22,6 +23,8 @@ interface EngineCanvasProps {
   nodeTrees?: BlenderNodeTree[]
   onRuntimeInputsChange?: (inputs: EngineCanvasRuntimeInputs) => void
   tree?: BlenderNodeTree
+  /** The camera re-frames the result only when this changes (new tree or document). */
+  frameKey?: string
 }
 
 export interface EngineCanvasRuntimeInputs {
@@ -53,24 +56,6 @@ export interface EngineCanvasRuntimeInputs {
 const previewFps = 24
 const uiFps = 4
 
-const defaultRuntimeInputs: EngineCanvasRuntimeInputs = {
-  timeSeconds: 0,
-  frame: 0,
-  activeCamera: {
-    location: [8, 7, 10],
-    rotation: [0, 0, 0],
-    scale: [1, 1, 1],
-    matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 8, 7, 10, 1],
-  },
-  mousePosition: { x: 0, y: 0, regionWidth: 1, regionHeight: 1 },
-  mouseRay: { origin: [8, 7, 10], direction: [-0.52, -0.4, -0.75] },
-  viewport: {
-    projection: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
-    view: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
-    isOrthographic: false,
-  },
-}
-
 class SceneErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null }
 
@@ -101,7 +86,7 @@ function PreviewMaterial() {
   const material = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: "#d8ceb7",
+        color: "#cfcac2",
         metalness: 0.08,
         roughness: 0.48,
         side: THREE.DoubleSide,
@@ -181,15 +166,99 @@ function PacketView({ packet }: { packet: PreviewPacket }) {
 }
 
 function PreviewRig({ packets }: { packets: PreviewPacket[] }) {
+  // The engine works in Blender coordinates (Z up); three.js is Y up.
   return (
     <SceneErrorBoundary>
-      <group>
+      <group rotation={[-Math.PI / 2, 0, 0]}>
         {packets.map((packet) => (
           <PacketView key={`${packet.kind}:${packet.key}`} packet={packet} />
         ))}
       </group>
     </SceneErrorBoundary>
   )
+}
+
+/** Blender-style floor: a fading grid plus red X and green Y axis lines. */
+function ViewportGrid() {
+  const axes = useMemo(() => {
+    const geometry = new THREE.BufferGeometry()
+    // Blender X -> three X (red); Blender Y -> three -Z (green).
+    geometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute([-20, 0, 0, 20, 0, 0, 0, 0, 20, 0, 0, -20], 3),
+    )
+    geometry.setAttribute(
+      "color",
+      new THREE.Float32BufferAttribute(
+        [0.86, 0.29, 0.33, 0.86, 0.29, 0.33, 0.47, 0.71, 0.27, 0.47, 0.71, 0.27],
+        3,
+      ),
+    )
+    return geometry
+  }, [])
+  useEffect(() => () => axes.dispose(), [axes])
+
+  return (
+    <group position={[0, -0.002, 0]}>
+      <gridHelper args={[40, 40, "#33363b", "#2b2e32"]} />
+      <gridHelper args={[40, 4, "#40444a", "#40444a"]} position={[0, 0.0005, 0]} />
+      <lineSegments geometry={axes} position={[0, 0.001, 0]}>
+        <lineBasicMaterial vertexColors transparent opacity={0.8} />
+      </lineSegments>
+    </group>
+  )
+}
+
+/**
+ * Frames the camera on the result once per `frameKey` (a new tree or document), so tweaking
+ * parameters doesn't move the camera.
+ */
+function FrameOnChange({ packets, frameKey }: { packets: PreviewPacket[]; frameKey: string }) {
+  const get = useThree((state) => state.get)
+  const framedKey = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (framedKey.current === frameKey) return
+    const { camera, invalidate } = get()
+    const controls = get().controls as unknown as { target: THREE.Vector3; update(): void } | null
+    const box = new THREE.Box3()
+    for (const packet of packets) {
+      packet.geometry.computeBoundingBox()
+      const local = packet.geometry.boundingBox
+      if (!local) continue
+      if (packet.matrices?.length) {
+        for (const matrix of packet.matrices) box.union(local.clone().applyMatrix4(matrix))
+      } else {
+        box.union(local)
+      }
+    }
+    if (box.isEmpty()) return
+    framedKey.current = frameKey
+    // Same Z-up -> Y-up rotation the PreviewRig applies.
+    box.applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.PI / 2))
+    const center = box.getCenter(new THREE.Vector3())
+    const radius = Math.max(box.getSize(new THREE.Vector3()).length() / 2, 0.5)
+    const perspective = camera as THREE.PerspectiveCamera
+    const verticalFov = THREE.MathUtils.degToRad(perspective.fov ?? 42)
+    // On portrait screens the horizontal field of view is the limiting one.
+    const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * (perspective.aspect || 1))
+    const fov = Math.min(verticalFov, horizontalFov)
+    const distance = (radius / Math.sin(fov / 2)) * 0.95
+    const direction = new THREE.Vector3(0.7, 0.48, 0.82).normalize()
+    camera.position.copy(center).addScaledVector(direction, distance)
+    camera.near = Math.max(distance / 1000, 0.01)
+    camera.far = distance * 100
+    camera.updateProjectionMatrix()
+    if (controls) {
+      controls.target.copy(center)
+      controls.update()
+    } else {
+      camera.lookAt(center)
+    }
+    invalidate()
+  }, [packets, frameKey, get])
+
+  return null
 }
 
 /** Cheap change detection so idle scenes skip re-evaluation entirely. */
@@ -339,33 +408,13 @@ export function EngineCanvas({
   nodeTrees,
   onRuntimeInputsChange,
   tree,
+  frameKey = "",
 }: EngineCanvasProps) {
-  const supportsWebGpu = typeof navigator !== "undefined" && "gpu" in navigator
+  const webGpuAdapterAvailable = useWebGpuAdapter()
 
-  // Static (non-animated) previews evaluate synchronously and cheaply; only the
-  // animated probe path opts into the WebGPU prepare phase.
-  const staticPreviewGeometry = useMemo(() => {
-    if (!tree || !geometryInput || animatePreview) {
-      return geometry
-    }
-    try {
-      return executeNodeTree(tree, {
-        geometryInput,
-        nodeTrees,
-        timeSeconds: defaultRuntimeInputs.timeSeconds,
-        frame: defaultRuntimeInputs.frame,
-        activeCamera: defaultRuntimeInputs.activeCamera,
-        selfObject: { geometry: geometryInput },
-        isViewport: true,
-        mousePosition: defaultRuntimeInputs.mousePosition,
-        mouseRay: defaultRuntimeInputs.mouseRay,
-        viewport: defaultRuntimeInputs.viewport,
-      }).geometry
-    } catch (error) {
-      console.error("[Morphic] initial evaluation failed", error)
-      return geometry
-    }
-  }, [animatePreview, geometry, geometryInput, nodeTrees, tree])
+  // The caller already evaluated the tree for the static case; the animated probe
+  // re-evaluates per frame with live inputs.
+  const staticPreviewGeometry = geometry
 
   const staticPackets = useMemo(() => buildPreviewPackets(staticPreviewGeometry), [
     staticPreviewGeometry,
@@ -378,13 +427,28 @@ export function EngineCanvas({
     [staticPackets],
   )
 
-  // Animated frames reconcile into the previous frame's GPU buffers. The store
-  // lives in a ref that is only touched from callbacks, never during render.
+  // Release animated GPU buffers when animation stops or the canvas unmounts;
+  // without this, every pause/switch leaked a frame's worth of vertex buffers.
   const animatedPacketsRef = useRef<PreviewPacket[]>([])
   const [animatedPreview, setAnimatedPreview] = useState<{
     packets: PreviewPacket[]
     seed: GeoState
   } | null>(null)
+
+  useEffect(() => {
+    if (animatePreview) {
+      return
+    }
+    animatedPacketsRef.current.forEach((packet) => packet.geometry.dispose())
+    animatedPacketsRef.current = []
+  }, [animatePreview])
+  useEffect(
+    () => () => {
+      animatedPacketsRef.current.forEach((packet) => packet.geometry.dispose())
+      animatedPacketsRef.current = []
+    },
+    [],
+  )
 
   const handleAnimatedGeometry = useCallback(
     (nextGeometry: GeoState) => {
@@ -400,14 +464,19 @@ export function EngineCanvas({
       ? animatedPreview.packets
       : staticPackets
 
+  if (webGpuAdapterAvailable === null) {
+    return <div className="engine-canvas" />
+  }
+
   return (
     <div className="engine-canvas">
       <Canvas
+        key={webGpuAdapterAvailable ? "webgpu" : "webgl"}
         dpr={[1, 1.75]}
         frameloop={animatePreview ? "always" : "demand"}
         camera={{ position: [8, 7, 10], fov: 42 }}
         gl={
-          supportsWebGpu
+          webGpuAdapterAvailable
             ? async (defaultProps) => {
                 try {
                   const { WebGPURenderer } = await import("three/webgpu")
@@ -434,21 +503,18 @@ export function EngineCanvas({
             : undefined
         }
         onCreated={({ scene, gl }) => {
-          scene.background = new THREE.Color("#10161b")
-          scene.fog = new THREE.Fog("#10161b", 10, 24)
+          // Transparent: the page paints the viewport backdrop behind the canvas.
+          scene.background = null
           gl.toneMapping = THREE.ACESFilmicToneMapping
         }}
       >
         <SceneErrorBoundary>
-          <ambientLight intensity={0.68} />
-          <directionalLight position={[8, 10, 6]} intensity={1.85} />
-          <pointLight position={[-6, 4, -5]} intensity={5.5} color="#f29d52" />
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.45, 0]}>
-            <circleGeometry args={[18, 48]} />
-            <meshStandardMaterial color="#131b20" roughness={0.98} metalness={0.02} />
-          </mesh>
-          <gridHelper args={[30, 30, "#41515f", "#1d2b36"]} position={[0, -1.44, 0]} />
+          <hemisphereLight args={["#dfe6ee", "#2a2420", 0.9]} />
+          <directionalLight position={[6, 12, 8]} intensity={1.9} />
+          <directionalLight position={[-8, 4, -6]} intensity={0.55} color="#f0b27a" />
+          <ViewportGrid />
           <PreviewRig packets={previewPackets} />
+          <FrameOnChange frameKey={frameKey} packets={staticPackets} />
           <RuntimeInputProbe
             animatePreview={animatePreview}
             geometryInput={geometryInput}
@@ -457,12 +523,7 @@ export function EngineCanvas({
             onRuntimeInputsChange={onRuntimeInputsChange}
             tree={tree}
           />
-          <OrbitControls
-            enableDamping
-            dampingFactor={0.08}
-            maxPolarAngle={Math.PI / 2.05}
-            makeDefault
-          />
+          <OrbitControls enableDamping dampingFactor={0.08} makeDefault />
         </SceneErrorBoundary>
       </Canvas>
     </div>

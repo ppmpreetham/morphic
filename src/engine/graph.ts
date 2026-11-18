@@ -1,12 +1,7 @@
 import {
-  ConeGeometry,
-  CylinderGeometry,
   Euler,
-  IcosahedronGeometry,
   Matrix4,
-  PlaneGeometry,
   Ray,
-  SphereGeometry,
   Vector3,
 } from "three"
 import { MeshBVH } from "three-mesh-bvh"
@@ -37,8 +32,6 @@ import {
   normalField,
   offsetCornerInFaceField,
   positionField,
-  randomFloatField,
-  randomVectorField,
   rotateRotationField,
   rotateVectorField,
   scalarMathField,
@@ -54,15 +47,13 @@ import {
   mixFloatField,
   mixVec3Field,
 } from "./fields"
-import { clamp } from "./math"
+import { clamp, normalizeVec3 } from "./math"
 import {
   cloneGeoState,
   composeTransformMatrix,
-  createCubeGeometry,
   createCurveGeometry,
   createEmptyGeoState,
   createInstanceGeometry,
-  createMeshGeometry,
   createPointsGeometry,
   ensureAttribute,
   fromThreeGeometry,
@@ -80,8 +71,6 @@ import {
   createLineCurveGeometry,
   curveToMesh,
   deleteGeometry,
-  distributePointsOnFaces,
-  extrudeMesh,
   fillCurve,
   filletSdfGrid,
   gridToMesh,
@@ -103,7 +92,6 @@ import {
   setSplineCyclic,
   setSplineResolution,
   storeNamedAttribute,
-  subdivideMesh,
   transferNamedAttribute,
   trimCurve,
 } from "./operators"
@@ -153,7 +141,24 @@ import {
   type RuntimeValue,
   type SceneObjectValue,
 } from "./values"
-import { getNodeExecutor, registeredNodeTypes } from "./nodes/registry"
+import { getNodeExecutor } from "./nodes/registry"
+import { normalizeTree } from "./normalize"
+import { distributePointsOnFacesBlender, faceNormals, facesOf, positionsOf, vertexNormals } from "./meshOps"
+import { extrudeEdges, extrudeFaceRegions, extrudeFacesIndividual, extrudeVertices } from "./meshExtrude"
+import { subdivideMeshBlender } from "./meshSubdiv"
+import { randomValueBool, randomValueFloat, randomValueInt, randomValueVector } from "./blender/noise"
+import {
+  createCircleMesh,
+  createCubeMesh,
+  createCylinderOrConeMesh,
+  createGridMesh,
+  createIcoSphereMesh,
+  createLineMesh,
+  createUvSphereMesh,
+  refreshTriangulation,
+  transformGeometryInPlace,
+  type ConeFillType,
+} from "./mesh"
 import { registerAllNodes } from "./nodes"
 import type {
   BlenderNode,
@@ -201,8 +206,8 @@ interface ContextOverrides {
 
 function buildTreeRegistry(tree: BlenderNodeTree, extraTrees: BlenderNodeTree[] = []) {
   const registry = new Map<string, BlenderNodeTree>()
-  registry.set(tree.name, tree)
-  extraTrees.forEach((entry) => registry.set(entry.name, entry))
+  extraTrees.forEach((entry) => registry.set(entry.name, normalizeTree(entry)))
+  registry.set(tree.name, normalizeTree(tree))
   return registry
 }
 
@@ -392,43 +397,6 @@ function executePoints(ctx: RuntimeContext, node: BlenderNode) {
   return geometry
 }
 
-function meshToPointPosition(
-  mesh: GeoState,
-  mode: "VERTICES" | "EDGES" | "FACES" | "CORNERS",
-  index: number,
-) {
-  const positionAttribute = mesh.domains.point.attributes.position
-  if (!positionAttribute) {
-    return [0, 0, 0] as Vec3
-  }
-
-  if (mode === "EDGES" && mesh.topology?.edgePointIndices) {
-    const pointA = Number(mesh.topology.edgePointIndices[index * 2] ?? 0)
-    const pointB = Number(mesh.topology.edgePointIndices[index * 2 + 1] ?? pointA)
-    const a = readAttributeValue(positionAttribute, pointA) as Vec3
-    const b = readAttributeValue(positionAttribute, pointB) as Vec3
-    return [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5, (a[2] + b[2]) * 0.5] as Vec3
-  }
-
-  if (mode === "FACES" && mesh.topology?.indices) {
-    const base = index * 3
-    const pointA = Number(mesh.topology.indices[base] ?? 0)
-    const pointB = Number(mesh.topology.indices[base + 1] ?? pointA)
-    const pointC = Number(mesh.topology.indices[base + 2] ?? pointA)
-    const a = readAttributeValue(positionAttribute, pointA) as Vec3
-    const b = readAttributeValue(positionAttribute, pointB) as Vec3
-    const c = readAttributeValue(positionAttribute, pointC) as Vec3
-    return [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3] as Vec3
-  }
-
-  if (mode === "CORNERS" && mesh.topology?.cornerPointIndices) {
-    const pointIndex = Number(mesh.topology.cornerPointIndices[index] ?? 0)
-    return readAttributeValue(positionAttribute, pointIndex) as Vec3
-  }
-
-  return readAttributeValue(positionAttribute, index) as Vec3
-}
-
 function executeMeshToPointsNode(ctx: RuntimeContext, node: BlenderNode) {
   const mesh = readGeometry(ctx, node, "Mesh")
   const mode = (node.mode ?? "VERTICES") as "VERTICES" | "EDGES" | "FACES" | "CORNERS"
@@ -439,12 +407,10 @@ function executeMeshToPointsNode(ctx: RuntimeContext, node: BlenderNode) {
   const radiusField = readFloatField(ctx, node, "Radius")
   const positionSocket = readInput(node, "Position")
   const linkedPosition = readLinkedValue(ctx, positionSocket)
-  const positionField =
+  const pointPositionField =
     linkedPosition && isFieldValue(linkedPosition)
       ? readVec3Field(ctx, node, "Position")
-      : createField("Mesh to Points Position", "vec3", (index) =>
-          meshToPointPosition(mesh, mode, index),
-        )
+      : positionField
 
   const selection = evaluateFieldArray(selectionField, count, mesh, domain)
   const sampleContext = { state: mesh, domain }
@@ -460,7 +426,7 @@ function executeMeshToPointsNode(ctx: RuntimeContext, node: BlenderNode) {
   const positions = new Float32Array(selectedIndices.length * 3)
   const radii = new Float32Array(selectedIndices.length)
   selectedIndices.forEach((sourceIndex, pointIndex) => {
-    const position = positionField.evaluate(sourceIndex, sampleContext)
+    const position = pointPositionField.evaluate(sourceIndex, sampleContext)
     positions[pointIndex * 3] = position[0]
     positions[pointIndex * 3 + 1] = position[1]
     positions[pointIndex * 3 + 2] = position[2]
@@ -662,45 +628,30 @@ function executeSetIdNode(ctx: RuntimeContext, node: BlenderNode) {
 
 function executeTransform(ctx: RuntimeContext, node: BlenderNode) {
   const source = cloneGeoState(readGeometry(ctx, node, "Geometry"))
+  if (String(node.mode ?? "").toUpperCase() === "MATRIX") {
+    const value = readLinkedValue(ctx, readInput(node, "Transform"))
+    if (value && "kind" in value && value.kind === "matrix") {
+      return transformGeometryInPlace(source, value.elements)
+    }
+    return source
+  }
   const translation = readVec3Field(ctx, node, "Translation").evaluate(0, emptyFieldContext())
   const rotation = readVec3Field(ctx, node, "Rotation").evaluate(0, emptyFieldContext())
   const scale = readVec3Field(ctx, node, "Scale").evaluate(0, emptyFieldContext())
   const matrix = composeTransformMatrix(translation, rotation, scale)
 
-  if (source.kind === "instances") {
-    const transformAttribute = ensureAttribute(source, "instance", "transform", "mat4")
-    for (let index = 0; index < source.domains.instance.count; index += 1) {
-      const current = new Matrix4().fromArray(transformAttribute.data as Float32Array, index * 16)
-      current.multiply(matrix)
-      transformAttribute.data.set(current.elements, index * 16)
+  if (source.kind !== "instances") {
+    // GPU fast path: positions were pre-transformed by the prepare phase via TypeGPU kernels.
+    const signature = matrix.elements.map((value) => value.toFixed(6)).join(",")
+    const preparedPositions = takePreparedPositions(node, signature)
+    if (preparedPositions) {
+      ensureAttribute(source, "point", "position", "vec3").data.set(preparedPositions)
+      delete source.domains.point.attributes.normal
+      refreshTriangulation(source)
+      return source
     }
-    return source
   }
-
-  // GPU fast path: positions were pre-transformed by prepareTreeExecution via TypeGPU kernels.
-  const signature = matrix.elements.map((value) => value.toFixed(6)).join(",")
-  const preparedPositions = takePreparedPositions(node, signature)
-  if (preparedPositions) {
-    const positionAttribute = ensureAttribute(source, "point", "position", "vec3")
-    positionAttribute.data.set(preparedPositions)
-    // Drop stale normals so downstream consumers recompute them for the new orientation.
-    delete source.domains.point.attributes.normal
-    return source
-  }
-
-  if (source.kind === "curve" || source.kind === "points") {
-    const positionAttribute = ensureAttribute(source, "point", "position", "vec3")
-    for (let index = 0; index < source.domains.point.count; index += 1) {
-      const point = readAttributeValue(positionAttribute, index) as Vec3
-      const transformed = new Vector3(point[0], point[1], point[2]).applyMatrix4(matrix)
-      writeAttributeValue(positionAttribute, index, [transformed.x, transformed.y, transformed.z])
-    }
-    return source
-  }
-
-  const geometry = toThreeGeometry(source).clone()
-  geometry.applyMatrix4(matrix)
-  return fromThreeGeometry(node.name, geometry)
+  return transformGeometryInPlace(source, matrix.elements)
 }
 
 function executeTranslateInstancesNode(ctx: RuntimeContext, node: BlenderNode) {
@@ -776,7 +727,7 @@ function executeRotateInstancesNode(ctx: RuntimeContext, node: BlenderNode) {
           .multiply(new Matrix4().makeRotationAxis(yAxis, rotationEuler[1]))
           .multiply(new Matrix4().makeRotationAxis(xAxis, rotationEuler[0]))
       : new Matrix4().makeRotationFromEuler(
-          new Euler(rotationEuler[0], rotationEuler[1], rotationEuler[2], "XYZ"),
+          new Euler(rotationEuler[0], rotationEuler[1], rotationEuler[2], "ZYX") /* Blender EulerXYZ = Rz*Ry*Rx */,
         )
     const usedPivot = localSpace ? pivot.clone().applyMatrix4(current) : pivot
     const transform = new Matrix4()
@@ -833,77 +784,6 @@ function executeScaleInstancesNode(ctx: RuntimeContext, node: BlenderNode) {
   return source
 }
 
-function createLinePrimitiveGeometry(node: BlenderNode, count: number, start: Vec3, delta: Vec3) {
-  const positions = new Float32Array(count * 3)
-  const edges = new Uint32Array(Math.max(0, count - 1) * 2)
-
-  for (let index = 0; index < count; index += 1) {
-    positions[index * 3] = start[0] + delta[0] * index
-    positions[index * 3 + 1] = start[1] + delta[1] * index
-    positions[index * 3 + 2] = start[2] + delta[2] * index
-    if (index < count - 1) {
-      edges[index * 2] = index
-      edges[index * 2 + 1] = index + 1
-    }
-  }
-
-  return createMeshGeometry(node.name, positions, new Uint32Array(0), edges)
-}
-
-function createCirclePrimitiveGeometry(
-  node: BlenderNode,
-  vertexCount: number,
-  radius: number,
-  fillType: string,
-) {
-  const outerEdgeCount = vertexCount
-  const outerEdges = new Uint32Array(outerEdgeCount * 2)
-  for (let index = 0; index < vertexCount; index += 1) {
-    outerEdges[index * 2] = index
-    outerEdges[index * 2 + 1] = (index + 1) % vertexCount
-  }
-
-  if (fillType === "NONE") {
-    const positions = new Float32Array(vertexCount * 3)
-    for (let index = 0; index < vertexCount; index += 1) {
-      const angle = (index / vertexCount) * Math.PI * 2
-      positions[index * 3] = Math.cos(angle) * radius
-      positions[index * 3 + 1] = Math.sin(angle) * radius
-      positions[index * 3 + 2] = 0
-    }
-    return createMeshGeometry(node.name, positions, new Uint32Array(0), outerEdges)
-  }
-
-  const positions = new Float32Array((vertexCount + 1) * 3)
-  for (let index = 0; index < vertexCount; index += 1) {
-    const angle = (index / vertexCount) * Math.PI * 2
-    positions[index * 3] = Math.cos(angle) * radius
-    positions[index * 3 + 1] = Math.sin(angle) * radius
-    positions[index * 3 + 2] = 0
-  }
-
-  const centerIndex = vertexCount
-  const faceIndices = new Uint32Array(vertexCount * 3)
-  for (let index = 0; index < vertexCount; index += 1) {
-    const offset = index * 3
-    faceIndices[offset] = index
-    faceIndices[offset + 1] = (index + 1) % vertexCount
-    faceIndices[offset + 2] = centerIndex
-  }
-
-  const edges =
-    fillType === "NGON"
-      ? outerEdges
-      : Uint32Array.from([
-          ...outerEdges,
-          ...Uint32Array.from({ length: vertexCount * 2 }, (_, index) =>
-            index % 2 === 0 ? centerIndex : Math.floor(index / 2),
-          ),
-        ])
-
-  return createMeshGeometry(node.name, positions, faceIndices, edges)
-}
-
 function executeTriangulateNode(ctx: RuntimeContext, node: BlenderNode) {
   const geometry = readGeometry(ctx, node, "Mesh")
   if (geometry.kind !== "mesh") {
@@ -937,166 +817,121 @@ function executeCaptureAttribute(ctx: RuntimeContext, node: BlenderNode, socketI
   ) as RuntimeValue
 }
 
-function executePrimitive(ctx: RuntimeContext, node: BlenderNode) {
+function primitiveNumber(ctx: RuntimeContext, node: BlenderNode, name: string, fallback: number) {
+  const socket = readInput(node, name)
+  if (!socket || (socket.name !== name && socket.identifier !== name)) {
+    return fallback
+  }
+  return readFloatField(ctx, node, name).evaluate(0, emptyFieldContext())
+}
+
+function primitiveVector(ctx: RuntimeContext, node: BlenderNode, name: string, fallback: Vec3): Vec3 {
+  const socket = readInput(node, name)
+  if (!socket || (socket.name !== name && socket.identifier !== name)) {
+    return fallback
+  }
+  return readVec3Field(ctx, node, name).evaluate(0, emptyFieldContext())
+}
+
+function primitiveFillType(node: BlenderNode): ConeFillType {
+  const fill = String(node.fill_type ?? "NGON").toUpperCase()
+  return fill === "NONE" || fill === "TRIANGLE_FAN" ? fill : "NGON"
+}
+
+function executePrimitive(ctx: RuntimeContext, node: BlenderNode, socketId = "Mesh"): RuntimeValue {
+  if (socketId === "UV Map") {
+    return namedAttributeField("uv_map", vec3Field([0, 0, 0]))
+  }
+  if (socketId === "Top" || socketId === "Bottom" || socketId === "Side") {
+    return namedAttributeField(`__${node.name}_${socketId.toLowerCase()}`, boolField(false))
+  }
+  const label = node.name
   switch (node.type) {
     case "MESH_PRIMITIVE_CIRCLE": {
-      const vertices = Math.max(
-        3,
-        Math.round(readFloatField(ctx, node, "Vertices").evaluate(0, emptyFieldContext())),
-      )
-      const radius = Math.max(
-        0,
-        readFloatField(ctx, node, "Radius").evaluate(0, emptyFieldContext()),
-      )
-      return createCirclePrimitiveGeometry(node, vertices, radius, node.fill_type ?? "NONE")
+      const vertices = Math.round(primitiveNumber(ctx, node, "Vertices", 32))
+      const radius = primitiveNumber(ctx, node, "Radius", 1)
+      if (vertices < 3) return createEmptyGeoState(label)
+      return createCircleMesh(label, radius, vertices, primitiveFillType({ ...node, fill_type: node.fill_type ?? "NONE" }))
     }
     case "MESH_PRIMITIVE_CUBE": {
-      const size = readVec3Field(ctx, node, "Size").evaluate(0, emptyFieldContext())
-      return createCubeGeometry(node.name, size)
-    }
-    case "MESH_PRIMITIVE_GRID": {
-      const sizeX = readFloatField(ctx, node, "Size X").evaluate(0, emptyFieldContext())
-      const sizeY = readFloatField(ctx, node, "Size Y").evaluate(0, emptyFieldContext())
-      const verticesX = Math.max(
-        2,
-        Math.round(readFloatField(ctx, node, "Vertices X").evaluate(0, emptyFieldContext())),
-      )
-      const verticesY = Math.max(
-        2,
-        Math.round(readFloatField(ctx, node, "Vertices Y").evaluate(0, emptyFieldContext())),
-      )
-      // Blender's grid lies in the XY plane with +Z normal; three's PlaneGeometry
-      // already matches that convention, so no rotation is applied.
-      return fromThreeGeometry(
-        node.name,
-        new PlaneGeometry(sizeX, sizeY, verticesX - 1, verticesY - 1),
+      const size = primitiveVector(ctx, node, "Size", [1, 1, 1])
+      return createCubeMesh(
+        label,
+        size,
+        Math.round(primitiveNumber(ctx, node, "Vertices X", 2)),
+        Math.round(primitiveNumber(ctx, node, "Vertices Y", 2)),
+        Math.round(primitiveNumber(ctx, node, "Vertices Z", 2)),
       )
     }
+    case "MESH_PRIMITIVE_GRID":
+      return createGridMesh(
+        label,
+        Math.round(primitiveNumber(ctx, node, "Vertices X", 3)),
+        Math.round(primitiveNumber(ctx, node, "Vertices Y", 3)),
+        primitiveNumber(ctx, node, "Size X", 1),
+        primitiveNumber(ctx, node, "Size Y", 1),
+      )
     case "MESH_PRIMITIVE_UV_SPHERE": {
-      const segments = Math.max(
-        3,
-        Math.round(readFloatField(ctx, node, "Segments").evaluate(0, emptyFieldContext())),
-      )
-      const rings = Math.max(
-        2,
-        Math.round(readFloatField(ctx, node, "Rings").evaluate(0, emptyFieldContext())),
-      )
-      const radius = readFloatField(ctx, node, "Radius").evaluate(0, emptyFieldContext())
-      return fromThreeGeometry(node.name, new SphereGeometry(radius, segments, rings))
-    }
-    case "MESH_PRIMITIVE_CYLINDER": {
-      const vertices = Math.max(
-        3,
-        Math.round(readFloatField(ctx, node, "Vertices").evaluate(0, emptyFieldContext())),
-      )
-      const sideSegments = Math.max(
-        1,
-        Math.round(readFloatField(ctx, node, "Side Segments").evaluate(0, emptyFieldContext())),
-      )
-      const fillSegments = Math.max(
-        1,
-        Math.round(readFloatField(ctx, node, "Fill Segments").evaluate(0, emptyFieldContext())),
-      )
-      const radius = readFloatField(ctx, node, "Radius").evaluate(0, emptyFieldContext())
-      const depth = readFloatField(ctx, node, "Depth").evaluate(0, emptyFieldContext())
-      return fromThreeGeometry(
-        node.name,
-        new CylinderGeometry(radius, radius, depth, vertices, sideSegments + fillSegments - 1),
-      )
-    }
-    case "MESH_PRIMITIVE_CONE": {
-      const vertices = Math.max(
-        3,
-        Math.round(readFloatField(ctx, node, "Vertices").evaluate(0, emptyFieldContext())),
-      )
-      const sideSegments = Math.max(
-        1,
-        Math.round(readFloatField(ctx, node, "Side Segments").evaluate(0, emptyFieldContext())),
-      )
-      const fillSegments = Math.max(
-        1,
-        Math.round(readFloatField(ctx, node, "Fill Segments").evaluate(0, emptyFieldContext())),
-      )
-      const radiusTop = readInput(node, "Top Radius")
-        ? readFloatField(ctx, node, "Top Radius").evaluate(0, emptyFieldContext())
-        : 0
-      const radiusBottom = readFloatField(ctx, node, "Bottom Radius").evaluate(
-        0,
-        emptyFieldContext(),
-      )
-      const depth = readFloatField(ctx, node, "Depth").evaluate(0, emptyFieldContext())
-      return fromThreeGeometry(
-        node.name,
-        radiusTop <= 1e-6
-          ? new ConeGeometry(radiusBottom, depth, vertices, sideSegments + fillSegments - 1)
-          : new CylinderGeometry(
-              radiusTop,
-              radiusBottom,
-              depth,
-              vertices,
-              sideSegments + fillSegments - 1,
-            ),
-      )
+      const segments = Math.round(primitiveNumber(ctx, node, "Segments", 32))
+      const rings = Math.round(primitiveNumber(ctx, node, "Rings", 16))
+      if (segments < 3 || rings < 2) return createEmptyGeoState(label)
+      return createUvSphereMesh(label, primitiveNumber(ctx, node, "Radius", 1), segments, rings)
     }
     case "MESH_PRIMITIVE_ICO_SPHERE": {
-      const radius = readFloatField(ctx, node, "Radius").evaluate(0, emptyFieldContext())
-      const subdivisions = Math.max(
-        0,
-        Math.round(readFloatField(ctx, node, "Subdivisions").evaluate(0, emptyFieldContext())),
+      const subdivisions = Math.min(10, Math.round(primitiveNumber(ctx, node, "Subdivisions", 1)))
+      if (subdivisions < 1) return createEmptyGeoState(label)
+      return createIcoSphereMesh(label, primitiveNumber(ctx, node, "Radius", 1), subdivisions)
+    }
+    case "MESH_PRIMITIVE_CYLINDER":
+    case "MESH_PRIMITIVE_CONE": {
+      const isCone = node.type === "MESH_PRIMITIVE_CONE"
+      const vertices = Math.round(primitiveNumber(ctx, node, "Vertices", 32))
+      const sideSegments = Math.round(primitiveNumber(ctx, node, "Side Segments", 1))
+      const fillSegments = Math.round(primitiveNumber(ctx, node, "Fill Segments", 1))
+      if (vertices < 3 || sideSegments < 1 || fillSegments < 1) return createEmptyGeoState(label)
+      const radius = isCone ? 0 : primitiveNumber(ctx, node, "Radius", 1)
+      const radiusTop = isCone ? Math.max(0, primitiveNumber(ctx, node, "Radius Top", 0)) : radius
+      const radiusBottom = isCone ? Math.max(0, primitiveNumber(ctx, node, "Radius Bottom", 1)) : radius
+      const depth = primitiveNumber(ctx, node, "Depth", 2)
+      const mesh = createCylinderOrConeMesh(
+        label,
+        radiusTop,
+        radiusBottom,
+        depth,
+        vertices,
+        sideSegments,
+        fillSegments,
+        primitiveFillType(node),
       )
-      return fromThreeGeometry(node.name, new IcosahedronGeometry(radius, subdivisions))
+      if (isCone) {
+        // Blender translates cones so their base sits on the origin.
+        const data = mesh.domains.point.attributes.position?.data
+        for (let index = 0; data && index < mesh.domains.point.count; index += 1) {
+          data[index * 3 + 2] += depth * 0.5
+        }
+      }
+      return mesh
     }
     case "MESH_PRIMITIVE_LINE": {
-      const mode = node.mode ?? "OFFSET"
-      const countMode = node.count_mode ?? "TOTAL"
-      const start = readVec3Field(ctx, node, "Start Location").evaluate(0, emptyFieldContext())
-      const offsetOrEnd = readVec3Field(ctx, node, "Offset").evaluate(0, emptyFieldContext())
-
+      const mode = String(node.mode ?? "OFFSET").toUpperCase()
+      const countMode = String(node.count_mode ?? "TOTAL").toUpperCase()
+      const start = primitiveVector(ctx, node, "Start Location", [0, 0, 0])
+      const offset = primitiveVector(ctx, node, "Offset", [0, 0, 1])
       if (mode === "END_POINTS") {
-        const deltaToEnd = [
-          offsetOrEnd[0] - start[0],
-          offsetOrEnd[1] - start[1],
-          offsetOrEnd[2] - start[2],
-        ] as Vec3
-
+        const total: Vec3 = [offset[0] - start[0], offset[1] - start[1], offset[2] - start[2]]
         if (countMode === "RESOLUTION") {
-          const resolution = Math.max(
-            0.0001,
-            readFloatField(ctx, node, "Resolution").evaluate(0, emptyFieldContext()),
-          )
-          const distance = Math.hypot(deltaToEnd[0], deltaToEnd[1], deltaToEnd[2])
-          const count = Math.max(1, Math.floor(distance / resolution) + 1)
-          const direction =
-            distance > 1e-8
-              ? ([
-                  (deltaToEnd[0] / distance) * resolution,
-                  (deltaToEnd[1] / distance) * resolution,
-                  (deltaToEnd[2] / distance) * resolution,
-                ] as Vec3)
-              : ([0, 0, 0] as Vec3)
-          return createLinePrimitiveGeometry(node, count, start, direction)
+          const resolution = Math.max(primitiveNumber(ctx, node, "Resolution", 1), 0.0001)
+          const length = Math.hypot(total[0], total[1], total[2])
+          const count = Math.trunc(length / resolution + 1)
+          const scale = length > 0 ? resolution / length : 0
+          return createLineMesh(label, start, [total[0] * scale, total[1] * scale, total[2] * scale], count)
         }
-
-        const count = Math.max(
-          1,
-          Math.round(readFloatField(ctx, node, "Count").evaluate(0, emptyFieldContext())),
-        )
-        const delta =
-          count <= 1
-            ? ([0, 0, 0] as Vec3)
-            : ([
-                deltaToEnd[0] / (count - 1),
-                deltaToEnd[1] / (count - 1),
-                deltaToEnd[2] / (count - 1),
-              ] as Vec3)
-        return createLinePrimitiveGeometry(node, count, start, delta)
+        const count = Math.round(primitiveNumber(ctx, node, "Count", 10))
+        if (count === 1) return createLineMesh(label, start, [0, 0, 0], 1)
+        return createLineMesh(label, start, [total[0] / (count - 1), total[1] / (count - 1), total[2] / (count - 1)], count)
       }
-
-      const count = Math.max(
-        1,
-        Math.round(readFloatField(ctx, node, "Count").evaluate(0, emptyFieldContext())),
-      )
-      return createLinePrimitiveGeometry(node, count, start, offsetOrEnd)
+      const count = Math.round(primitiveNumber(ctx, node, "Count", 10))
+      return createLineMesh(label, start, offset, count)
     }
     default:
       return createEmptyGeoState(node.name)
@@ -1174,7 +1009,8 @@ function executeDeleteNode(ctx: RuntimeContext, node: BlenderNode) {
     domain,
   )
   pushSelectionDebug(ctx, node, domain, selection)
-  return deleteGeometry(geometry, domain, selection)
+  const mode = String(node.mode ?? "ALL").toUpperCase()
+  return deleteGeometry(geometry, domain, selection, (mode === "EDGE_FACE" || mode === "ONLY_FACE" ? mode : "ALL"))
 }
 
 function executeDistributePoints(ctx: RuntimeContext, node: BlenderNode, socketId: string) {
@@ -1185,22 +1021,37 @@ function executeDistributePoints(ctx: RuntimeContext, node: BlenderNode, socketI
     return namedAttributeField("rotation", vec3Field([0, 0, 0]))
   }
 
-  const mesh = readGeometry(ctx, node, "Mesh")
-  const faceCount = mesh.domains.face.count
+  const source = readGeometry(ctx, node, "Mesh")
+  const mesh = source.kind === "instances" ? realizeInstances(source) : source
+  const mode = String(node.distribute_method ?? node.mode ?? "RANDOM").toUpperCase() === "POISSON" ? "POISSON" : "RANDOM"
+  const seed = Math.trunc(readFloatField(ctx, node, "Seed").evaluate(0, emptyFieldContext()))
+  const cornerCount = mesh.domains.corner.count
+  const isLinked = (name: string) => (readInput(node, name)?.links.length ?? 0) > 0
+  const selectionLinked = isLinked("Selection")
   const selectionField = readBoolField(ctx, node, "Selection")
-  const densityField =
-    node.mode === "POISSON"
-      ? scalarMathField("MULTIPLY", [
-          readFloatField(ctx, node, "Density Max"),
-          readFloatField(ctx, node, "Density Factor"),
-          floatField(0),
-        ])
-      : readFloatField(ctx, node, "Density")
-  const selection = evaluateFieldArray(selectionField, faceCount, mesh, "face")
-  const densities = evaluateFieldArray(densityField, faceCount, mesh, "face")
-  const seed = Math.round(readFloatField(ctx, node, "Seed").evaluate(0, emptyFieldContext()))
-  pushSelectionDebug(ctx, node, "face", selection)
-  return distributePointsOnFaces(mesh, densities, selection, seed)
+  const perCorner = (name: string) => {
+    const values = evaluateFieldArray(readFloatField(ctx, node, name), cornerCount, mesh, "corner")
+    const selection = evaluateFieldArray(selectionField, cornerCount, mesh, "corner")
+    return Float32Array.from(values, (value, index) => (selection[index] ? Math.max(0, Number(value)) : 0))
+  }
+  const useLegacyNormal = Boolean(node.use_legacy_normal)
+
+  if (mode === "POISSON") {
+    return distributePointsOnFacesBlender(mesh, {
+      mode,
+      seed,
+      density: 0,
+      distanceMin: readFloatField(ctx, node, "Distance Min").evaluate(0, emptyFieldContext()),
+      densityMax: readFloatField(ctx, node, "Density Max").evaluate(0, emptyFieldContext()),
+      densityFactors: perCorner("Density Factor"),
+      useLegacyNormal,
+    })
+  }
+  const density =
+    isLinked("Density") || selectionLinked || !selectionField.evaluate(0, emptyFieldContext())
+      ? perCorner("Density")
+      : readFloatField(ctx, node, "Density").evaluate(0, emptyFieldContext())
+  return distributePointsOnFacesBlender(mesh, { mode, seed, density, useLegacyNormal })
 }
 
 function executeExtrudeNode(ctx: RuntimeContext, node: BlenderNode, socketId: string) {
@@ -1211,16 +1062,56 @@ function executeExtrudeNode(ctx: RuntimeContext, node: BlenderNode, socketId: st
     return namedAttributeField("__extrude_side", boolField(false))
   }
 
-  const mesh = readGeometry(ctx, node, "Mesh")
-  const selectionField = readBoolField(ctx, node, "Selection")
-  const offsetField = readVec3Field(ctx, node, "Offset")
-  const scaleField = readFloatField(ctx, node, "Offset Scale")
-  const faceCount = mesh.domains.face.count
-  const selection = evaluateFieldArray(selectionField, faceCount, mesh, "face")
-  const offsets = evaluateFieldArray(offsetField, faceCount, mesh, "face")
-  const scales = evaluateFieldArray(scaleField, faceCount, mesh, "face")
-  pushSelectionDebug(ctx, node, "face", selection)
-  return extrudeMesh(mesh, selection, offsets, scales)
+  const source = readGeometry(ctx, node, "Mesh")
+  const mesh = source.kind === "instances" ? realizeInstances(source) : source
+  if (mesh.kind !== "mesh" || !mesh.topology) {
+    return mesh
+  }
+  const mode = String(node.mode ?? "FACES").toUpperCase()
+  const domain: DomainName = mode === "VERTICES" ? "point" : mode === "EDGES" ? "edge" : "face"
+  // Faces and edges evaluate Offset on their own domain, vertices on points.
+  const offsetDomain: DomainName = domain
+  const count = mesh.domains[domain].count
+  const offsetCount = mesh.domains[offsetDomain].count
+  const selection = evaluateFieldArray(readBoolField(ctx, node, "Selection"), count, mesh, domain).map(Boolean)
+  pushSelectionDebug(ctx, node, domain, selection)
+
+  const offsetSocket = readInput(node, "Offset")
+  let offsets: Vec3[]
+  if (offsetSocket && offsetSocket.links.length > 0) {
+    offsets = evaluateFieldArray(readVec3Field(ctx, node, "Offset"), offsetCount, mesh, offsetDomain) as Vec3[]
+  } else {
+    // Unlinked Offset is the implicit Normal field.
+    const positions = positionsOf(mesh)
+    const faces = facesOf(mesh)
+    const normals = faceNormals(positions, faces)
+    const pointNormals = vertexNormals(positions, faces, normals).map((normal, index) =>
+      Math.hypot(...normal) === 0 || !Number.isFinite(normal[0]) ? normalizeVec3(positions[index]) : normal,
+    )
+    const edges = mesh.topology.edgePointIndices
+    offsets =
+      offsetDomain === "face"
+        ? normals
+        : offsetDomain === "edge"
+          ? Array.from({ length: mesh.domains.edge.count }, (_, e) => {
+              const a = pointNormals[edges[e * 2]]
+              const b = pointNormals[edges[e * 2 + 1]]
+              return normalizeVec3([a[0] + b[0], a[1] + b[1], a[2] + b[2]])
+            })
+          : pointNormals
+  }
+  const scales = evaluateFieldArray(readFloatField(ctx, node, "Offset Scale"), offsetCount, mesh, offsetDomain)
+  const scaled = offsets.map((offset, index) => {
+    const scale = Number(scales[index] ?? 1)
+    return [offset[0] * scale, offset[1] * scale, offset[2] * scale] as Vec3
+  })
+
+  if (mode === "VERTICES") return extrudeVertices(mesh, selection, scaled)
+  if (mode === "EDGES") return extrudeEdges(mesh, selection, scaled)
+  const individualSocket = readInput(node, "Individual")
+  const individual =
+    individualSocket?.name === "Individual" ? readBoolField(ctx, node, "Individual").evaluate(0, emptyFieldContext()) : true
+  return individual ? extrudeFacesIndividual(mesh, selection, scaled) : extrudeFaceRegions(mesh, selection, scaled)
 }
 
 function executeCurvePrimitive(ctx: RuntimeContext, node: BlenderNode, socketId: string) {
@@ -1385,8 +1276,17 @@ function executeReverseCurveNode(ctx: RuntimeContext, node: BlenderNode) {
 
 function executeSubdivisionNode(ctx: RuntimeContext, node: BlenderNode) {
   const mesh = readGeometry(ctx, node, "Mesh")
-  const level = readFloatField(ctx, node, "Level").evaluate(0, emptyFieldContext())
-  return subdivideMesh(mesh, level)
+  const source = mesh.kind === "instances" ? realizeInstances(mesh) : mesh
+  const level = Math.round(readFloatField(ctx, node, "Level").evaluate(0, emptyFieldContext()))
+  const limitSocket = readInput(node, "Limit Surface")
+  const limitSurface = limitSocket?.name === "Limit Surface" ? readBoolField(ctx, node, "Limit Surface").evaluate(0, emptyFieldContext()) : true
+  const boundary = String(node.boundary_smooth ?? "KEEP_CORNERS").toUpperCase()
+  return subdivideMeshBlender(source, {
+    level,
+    smooth: true,
+    limitSurface,
+    boundarySmooth: boundary === "ALL" ? "ALL" : "PRESERVE_CORNERS",
+  })
 }
 
 function executeBooleanNode(ctx: RuntimeContext, node: BlenderNode) {
@@ -1917,7 +1817,7 @@ function evaluateNode(ctx: RuntimeContext, node: BlenderNode, socketId: string):
     case "INPUT_NORMAL":
       return normalField
     case "INPUT_RADIUS":
-      return namedAttributeField("radius", floatField(0.05))
+      return namedAttributeField("radius", floatField(0.01) /* Blender default radius */)
     case "ID":
     case "INPUT_ID":
       return idField
@@ -1992,19 +1892,56 @@ function evaluateNode(ctx: RuntimeContext, node: BlenderNode, socketId: string):
     }
     case "RANDOM_VALUE": {
       const outputSocket = readOutput(node, socketId) ?? node.outputs[0]
-      if (socketValueKind(outputSocket) === "vec3" || node.data_type === "FLOAT_VECTOR") {
-        return randomVectorField(
-          readVec3Field(ctx, node, "Min"),
-          readVec3Field(ctx, node, "Max"),
-          readFloatField(ctx, node, "Seed"),
-          idField,
+      const dataType = String(
+        node.data_type ?? (socketValueKind(outputSocket) === "vec3" ? "FLOAT_VECTOR" : "FLOAT"),
+      ).toUpperCase()
+      const idSocket = readInput(node, "ID")
+      const ids = idSocket && idSocket.links.length > 0 ? readFloatField(ctx, node, "ID") : idField
+      const seeds = readFloatField(ctx, node, "Seed")
+      const intOf = (value: number) => Math.trunc(value) | 0
+      if (dataType === "FLOAT_VECTOR") {
+        const min = readVec3Field(ctx, node, "Min")
+        const max = readVec3Field(ctx, node, "Max")
+        return createField<Vec3>("Random Vector", "vec3", (index, context) =>
+          randomValueVector(
+            min.evaluate(index, context),
+            max.evaluate(index, context),
+            intOf(ids.evaluate(index, context)),
+            intOf(seeds.evaluate(index, context)),
+          ),
         )
       }
-      return randomFloatField(
-        readFloatField(ctx, node, "Min"),
-        readFloatField(ctx, node, "Max"),
-        readFloatField(ctx, node, "Seed"),
-        idField,
+      if (dataType === "INT") {
+        const min = readFloatField(ctx, node, "Min_002")
+        const max = readFloatField(ctx, node, "Max_002")
+        return createField<number>("Random Int", "float", (index, context) =>
+          randomValueInt(
+            intOf(min.evaluate(index, context)),
+            intOf(max.evaluate(index, context)),
+            intOf(ids.evaluate(index, context)),
+            intOf(seeds.evaluate(index, context)),
+          ),
+        )
+      }
+      if (dataType === "BOOLEAN") {
+        const probability = readFloatField(ctx, node, "Probability")
+        return createField<boolean>("Random Bool", "bool", (index, context) =>
+          randomValueBool(
+            probability.evaluate(index, context),
+            intOf(ids.evaluate(index, context)),
+            intOf(seeds.evaluate(index, context)),
+          ),
+        )
+      }
+      const min = readFloatField(ctx, node, readInput(node, "Min_001") ? "Min_001" : "Min")
+      const max = readFloatField(ctx, node, readInput(node, "Max_001") ? "Max_001" : "Max")
+      return createField<number>("Random Float", "float", (index, context) =>
+        randomValueFloat(
+          min.evaluate(index, context),
+          max.evaluate(index, context),
+          intOf(ids.evaluate(index, context)),
+          intOf(seeds.evaluate(index, context)),
+        ),
       )
     }
     case "COMPARE":
@@ -2217,7 +2154,7 @@ function evaluateNode(ctx: RuntimeContext, node: BlenderNode, socketId: string):
     case "MESH_PRIMITIVE_ICO_SPHERE":
     case "MESH_PRIMITIVE_LINE":
     case "MESH_PRIMITIVE_UV_SPHERE":
-      return executePrimitive(ctx, node)
+      return executePrimitive(ctx, node, socketId)
     case "DISTRIBUTE_POINTS_ON_FACES":
       return executeDistributePoints(ctx, node, socketId)
     case "INSTANCE_ON_POINTS":
@@ -2290,6 +2227,7 @@ function evaluateNode(ctx: RuntimeContext, node: BlenderNode, socketId: string):
     case "GRID_TO_MESH":
       return executeGridToMeshNode(ctx, node)
     default:
+      unsupportedNodeTypes.add(node.type)
       return createEmptyGeoState(`${node.name} Unsupported`)
   }
 }
@@ -2346,16 +2284,28 @@ export async function executeNodeTreeWithGpu(
   tree: BlenderNodeTree,
   options?: ExecutionOptions,
 ): Promise<ExecutionResult> {
-  const ctx = createContext(tree, options)
+  const normalized = normalizeTree(tree)
+  const ctx = createContext(normalized, options)
   await prepareInContext(ctx)
-  return evaluateWithContext(ctx, tree)
+  return evaluateWithContext(ctx, normalized)
 }
 
 export function executeNodeTree(
   tree: BlenderNodeTree,
   options?: ExecutionOptions,
 ): ExecutionResult {
-  return evaluateWithContext(createContext(tree, options), tree)
+  const normalized = normalizeTree(tree)
+  return evaluateWithContext(createContext(normalized, options), normalized)
+}
+
+/** Node types that reached the unsupported fallback during any evaluation. */
+const unsupportedNodeTypes = new Set<string>()
+
+function collectUnsupported(ctx: RuntimeContext, tree: BlenderNodeTree): BlenderNode[] {
+  void ctx
+  return tree.nodes.filter(
+    (node) => unsupportedNodeTypes.has(node.type) && !getNodeExecutor(node.type),
+  )
 }
 
 function evaluateWithContext(ctx: RuntimeContext, tree: BlenderNodeTree): ExecutionResult {
@@ -2374,143 +2324,11 @@ function evaluateWithContext(ctx: RuntimeContext, tree: BlenderNodeTree): Execut
   walkDependencies(ctx, outputNode.name, new Set(), executionOrder)
   const geometry = readGeometry(ctx, outputNode, "Geometry")
 
-  const supported = new Set([
-    ...registeredNodeTypes(),
-    "ACTIVE_CAMERA",
-    "ALIGN_ROTATION_TO_VECTOR",
-    "BOOLEAN",
-    "BOOLEAN_MATH",
-    "BOUNDING_BOX",
-    "CAPTURE_ATTRIBUTE",
-    "COLLECTION_INFO",
-    "COMBXYZ",
-    "COMPARE",
-    "CURVE_TILT",
-    "GRID_TO_MESH",
-    "CURVE_PRIMITIVE_CIRCLE",
-    "CURVE_PRIMITIVE_LINE",
-    "CURVE_PRIMITIVE_QUADRILATERAL",
-    "CURVE_TANGENT",
-    "CURVE_TO_MESH",
-    "DELETE_GEOMETRY",
-    "DISTRIBUTE_POINTS_ON_FACES",
-    "EXTRUDE_MESH",
-    "FILL_CURVE",
-    "FLOAT_CURVE",
-    "GEOMETRY_PROXIMITY",
-    "GEOMETRY_TO_INSTANCE",
-    "GROUP",
-    "GROUP_INPUT",
-    "GROUP_OUTPUT",
-    "HANDLE_POSITIONS",
-    "ID",
-    "INDEX",
-    "INDEX_OF_NEAREST",
-    "INDEX_SWITCH",
-    "INPUT_ACTIVE_CAMERA",
-    "INPUT_CURVE_HANDLES",
-    "INPUT_CURVE_TILT",
-    "INPUT_EDGE_SMOOTH",
-    "INPUT_FACE_SMOOTH",
-    "INPUT_VECTOR",
-    "INPUT_ID",
-    "INPUT_INDEX",
-    "INPUT_NAMED_ATTRIBUTE",
-    "INPUT_NORMAL",
-    "INPUT_POSITION",
-    "INPUT_RADIUS",
-    "INPUT_SCENE_TIME",
-    "INPUT_SHADE_SMOOTH",
-    "INPUT_SELF_OBJECT",
-    "INPUT_SPLINE_CYCLIC",
-    "INPUT_SPLINE_RESOLUTION",
-    "INVERT_ROTATION",
-    "INSTANCES_TO_POINTS",
-    "INSTANCE_ON_POINTS",
-    "IS_EDGE_BOUNDARY",
-    "IS_EDGE_SMOOTH",
-    "IS_FACE_PLANAR",
-    "IS_FACE_SMOOTH",
-    "IS_SPLINE_CYCLIC",
-    "INPUT_IS_VIEWPORT",
-    "IS_VIEWPORT",
-    "JOIN_GEOMETRY",
-    "MAP_RANGE",
-    "MATH",
-    "MESH_BOOLEAN",
-    "MESH_FACE_GROUP_BOUNDARIES",
-    "MESH_PRIMITIVE_CIRCLE",
-    "MESH_PRIMITIVE_CONE",
-    "MESH_PRIMITIVE_CUBE",
-    "MESH_PRIMITIVE_CYLINDER",
-    "MESH_PRIMITIVE_GRID",
-    "MESH_PRIMITIVE_ICO_SPHERE",
-    "MESH_PRIMITIVE_LINE",
-    "MESH_PRIMITIVE_UV_SPHERE",
-    "MESH_TO_POINTS",
-    "MESH_TO_SDF_GRID",
-    "MESH_TO_CURVE",
-    "MIX",
-    "MOUSE_POSITION",
-    "MOUSE_RAYCAST",
-    "NAMED_ATTRIBUTE",
-    "NORMAL",
-    "OBJECT_INFO",
-    "OFFSET_CORNER_IN_FACE",
-    "POINTS",
-    "POINTS_TO_CURVES",
-    "POINTS_TO_VERTICES",
-    "POSITION",
-    "RANDOM_VALUE",
-    "RAYCAST",
-    "REVERSE_CURVE",
-    "REALIZE_INSTANCES",
-    "REMOVE_ATTRIBUTE",
-    "RENAME_ATTRIBUTE",
-    "RESAMPLE_CURVE",
-    "REROUTE",
-    "ROTATE_ROTATION",
-    "ROTATE_INSTANCES",
-    "ROTATE_VECTOR",
-    "SCALE_INSTANCES",
-    "SDF_GRID_BOOLEAN",
-    "SDF_GRID_FILLET",
-    "SCENE_TIME",
-    "SEPARATE_GEOMETRY",
-    "SET_CURVE_RADIUS",
-    "SET_CURVE_TILT",
-    "SET_ID",
-    "SET_MATERIAL",
-    "SET_POINT_RADIUS",
-    "SET_POSITION",
-    "SET_SHADE_SMOOTH",
-    "SET_SPLINE_RESOLUTION",
-    "SET_SPLINE_CYCLIC",
-    "SELF_OBJECT",
-    "SAMPLE_INDEX",
-    "SPLINE_RESOLUTION",
-    "SPLINE_PARAMETER",
-    "STORE_NAMED_ATTRIBUTE",
-    "SUBDIVISION_SURFACE",
-    "SWITCH",
-    "TOOL_MOUSE_POSITION",
-    "TRANSLATE_INSTANCES",
-    "TRANSFER_ATTRIBUTE",
-    "TRANSFORM",
-    "TRANSFORM_GEOMETRY",
-    "TRIANGULATE",
-    "TRIM_CURVE",
-    "VALUE",
-    "VECT_MATH",
-    "VIEWPORT_TRANSFORM",
-    "VIEWPORT_TRANFORM",
-    "VIEWER",
-  ])
 
   return {
     geometry,
     executionOrder,
-    unsupportedNodes: tree.nodes.filter((node) => !supported.has(node.type)),
+    unsupportedNodes: collectUnsupported(ctx, tree),
     selections: ctx.selections,
   }
 }

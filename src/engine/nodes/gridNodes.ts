@@ -1,6 +1,4 @@
-import { createEmptyGeoState, createPointsGeometry, createCubeGeometry, ensureAttribute, fromThreeGeometry, toThreeGeometry } from "../geo"
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
-import type { BufferGeometry } from "three"
+import { createEmptyGeoState, createPointsGeometry, ensureAttribute } from "../geo"
 import { createField, floatField, namedAttributeField, type Field } from "../fields"
 import {
   emptyFieldContext,
@@ -52,6 +50,13 @@ import {
 } from "../volume/levelSetOps"
 import { distributeGridDensityRandom, distributeGridDensityGrid, gridToPoints } from "../volume/distribute"
 import { gridOperator } from "../volume/gridOperators"
+import { advectGrid, type AdvectLimiter, type AdvectScheme } from "../volume/advect"
+
+const ADVECT_SCHEMES: Record<string, AdvectScheme> = {
+  SEMI: "SEMI", SEMI_LAGRANGIAN: "SEMI", MID: "MID", MIDPOINT: "MID", RK3: "RK3", RUNGE_KUTTA_3: "RK3",
+  RK4: "RK4", RUNGE_KUTTA_4: "RK4", MAC: "MAC", MACCORMACK: "MAC", BFECC: "BFECC",
+}
+const ADVECT_LIMITERS: Record<string, AdvectLimiter> = { NONE: "NONE", CLAMP: "CLAMP", REVERT: "REVERT" }
 import { registerNode } from "./registry"
 
 const f = Math.fround
@@ -230,7 +235,7 @@ function resolutionMode(node: BlenderNode, fallback: string) {
 }
 
 /** bke::volume_to_mesh_data for one grid with a resolution setting. */
-function gridToMeshData(grid: VolumeGrid, mode: string, setting: number, threshold: number) {
+function gridToMeshData(grid: VolumeGrid, mode: string, setting: number, threshold: number, adaptivity: number) {
   if (grid.type === "VECTOR") return null
   let source = grid
   if (mode !== "GRID") {
@@ -252,7 +257,7 @@ function gridToMeshData(grid: VolumeGrid, mode: string, setting: number, thresho
     const factor = f(current / desired)
     source = resampleGrid(grid, factor)
   }
-  return volumeToMesh(source, threshold)
+  return volumeToMesh(source, threshold, adaptivity)
 }
 
 function storeGrid(volumeGeometry: GeoState, name: string, grid: VolumeGrid): GeoState {
@@ -413,8 +418,9 @@ export function registerGridNodes() {
     let mesh: GeoState | null = null
     if (grids.length > 0 && !(mode !== "GRID" && setting <= 0)) {
       const threshold = scalar(ctx, node, "Threshold")
+      const adaptivity = scalar(ctx, node, "Adaptivity")
       const parts = grids
-        .map((grid) => gridToMeshData(grid, mode, f(setting), threshold))
+        .map((grid) => gridToMeshData(grid, mode, f(setting), threshold, adaptivity))
         .filter((part): part is NonNullable<typeof part> => part !== null)
       mesh = meshFromVolumeData(node.name, parts)
     }
@@ -425,7 +431,7 @@ export function registerGridNodes() {
   register("GRID_TO_MESH", (ctx, node) => {
     const grid = readGrid(ctx, node, "Grid")
     if (!grid) return createEmptyGeoState(node.name)
-    const data = volumeToMesh(grid, scalar(ctx, node, "Threshold"))
+    const data = volumeToMesh(grid, scalar(ctx, node, "Threshold"), scalar(ctx, node, "Adaptivity"))
     return meshFromVolumeData(node.name, [data]) ?? createEmptyGeoState(node.name)
   })
 
@@ -587,10 +593,27 @@ export function registerGridNodes() {
     ) as RuntimeValue
   })
 
-  register(["GRID_MEAN", "GRID_MEDIAN", "GRID_LAPLACIAN", "GRID_GRADIENT", "GRID_CURL", "GRID_DIVERGENCE", "GRID_CLIP", "GRID_PRUNE", "GRID_VOXYLIZE", "GRID_ADVECT", "GeometryNodeGridDilateAndErode", "GeometryNodeSetGridBackground", "GeometryNodeSetGridTransform"], (ctx, node, socketId) => {
+  register(["GRID_MEAN", "GRID_MEDIAN", "GRID_LAPLACIAN", "GRID_GRADIENT", "GRID_CURL", "GRID_DIVERGENCE", "GRID_CLIP", "GRID_PRUNE", "GRID_VOXYLIZE", "GeometryNodeGridDilateAndErode", "GeometryNodeSetGridBackground", "GeometryNodeSetGridTransform"], (ctx, node, socketId) => {
     const grid = readGrid(ctx, node, "Grid")
     if (!grid) return emptyGridOutput(node, socketId)
     return gridOperator(ctx, node, socketId, grid)
+  })
+
+  register("GRID_ADVECT", (ctx, node, socketId) => {
+    const grid = readGrid(ctx, node, "Grid")
+    if (!grid) return emptyGridOutput(node, socketId)
+    const velocity = readGrid(ctx, node, "Velocity")
+    if (!velocity || velocity.type !== "VECTOR") return grid
+    if (grid.type !== "FLOAT" && grid.type !== "INT" && grid.type !== "VECTOR") return emptyGridOutput(node, socketId)
+    const size = voxelSizeOf(grid.transform)
+    // GridBase::hasUniformVoxels (isApproxEqual with the default double tolerance).
+    if (Math.abs(size[0] - size[1]) > 1e-8 * Math.max(1, Math.abs(size[0])) || Math.abs(size[0] - size[2]) > 1e-8 * Math.max(1, Math.abs(size[0]))) return grid
+    const record = node as unknown as Record<string, unknown>
+    return advectGrid(grid, velocity, {
+      timeStep: scalar(ctx, node, "Time Step"),
+      scheme: ADVECT_SCHEMES[String(record.integration_scheme ?? "RUNGE_KUTTA_3")] ?? "RK3",
+      limiter: ADVECT_LIMITERS[String(record.limiter ?? "CLAMP")] ?? "CLAMP",
+    })
   })
 
   register("INPUT_VOXEL_INDEX", (_ctx, _node, socketId) => {
@@ -601,24 +624,39 @@ export function registerGridNodes() {
 
   register("FIELD_TO_GRID", (ctx, node, socketId) => fieldToGrid(ctx, node, socketId))
 
-  register("CUBE_GRID_TOPOLOGY", (ctx, node, socketId) => {
-    const countX = Math.max(1, Math.round(scalar(ctx, node, "Cells X") || 1))
-    const countY = Math.max(1, Math.round(scalar(ctx, node, "Cells Y") || 1))
-    const countZ = Math.max(1, Math.round(scalar(ctx, node, "Cells Z") || 1))
-    if (socketId === "Cell Count") return floatField(countX * countY * countZ)
-    const unit = createCubeGeometry(`${node.name} Cell`, [1, 1, 1])
-    const geometries: BufferGeometry[] = []
-    for (let z = 0; z < countZ; z += 1) {
-      for (let y = 0; y < countY; y += 1) {
-        for (let x = 0; x < countX; x += 1) {
-          const cell = toThreeGeometry(unit)
-          cell.translate(x, y, z)
-          geometries.push(cell)
+  // node_geo_cube_grid_topology.cc: a boolean grid, denseFill'ed (always leaf voxels, no tiles)
+  // over [Min, Min + Resolution - 1], scaled so the voxels span Bounds Min..Bounds Max.
+  register("CUBE_GRID_TOPOLOGY", (ctx, node) => {
+    const gridMin = ["Min X", "Min Y", "Min Z"].map((s) => Math.trunc(scalar(ctx, node, s)))
+    const res = ["Resolution X", "Resolution Y", "Resolution Z"].map((s) => Math.trunc(scalar(ctx, node, s)))
+    const boundsMin = vector(ctx, node, "Bounds Min").map(f) as Vec3
+    const boundsMax = vector(ctx, node, "Bounds Max").map(f) as Vec3
+    if (res.some((r) => r <= 0)) return emptyGrid("BOOLEAN")
+    if (boundsMin.some((v, k) => v >= boundsMax[k])) return emptyGrid("BOOLEAN")
+    const scaleFac = [0, 1, 2].map((k) => f(boundsMax[k] - boundsMin[k]) / res[k]) as Vec3
+    if (!voxelSizeValid(scaleFac.map(f) as Vec3)) return emptyGrid("BOOLEAN")
+    const tree = new VdbTree(0)
+    const max = [0, 1, 2].map((k) => gridMin[k] + res[k] - 1)
+    for (let bx = gridMin[0] & ~7; bx <= max[0]; bx += 8) {
+      for (let by = gridMin[1] & ~7; by <= max[1]; by += 8) {
+        for (let bz = gridMin[2] & ~7; bz <= max[2]; bz += 8) {
+          const leaf = new LeafNode([bx, by, bz], 1, [0], false)
+          for (let x = Math.max(bx, gridMin[0]); x <= Math.min(bx + 7, max[0]); x += 1) {
+            for (let y = Math.max(by, gridMin[1]); y <= Math.min(by + 7, max[1]); y += 1) {
+              for (let z = Math.max(bz, gridMin[2]); z <= Math.min(bz + 7, max[2]); z += 1) {
+                const offset = LeafNode.offset(x, y, z)
+                leaf.values[offset] = 1
+                leaf.mask[offset] = 1
+              }
+            }
+          }
+          tree.addLeaf(leaf)
         }
       }
     }
-    const merged = mergeGeometries(geometries, false) ?? geometries[0]
-    return fromThreeGeometry(`${node.name} Lattice`, merged)
+    const translation = [0, 1, 2].map((k) => boundsMin[k] - scaleFac[k] * gridMin[k]) as [number, number, number]
+    const transform = postTranslate(postScale(scaleAffine(1), scaleFac), translation)
+    return createVolumeGrid({ name: "", type: "BOOLEAN", gridClass: "UNKNOWN", tree, transform }) as RuntimeValue
   })
 
 }

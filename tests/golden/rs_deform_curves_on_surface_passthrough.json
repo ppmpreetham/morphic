@@ -1,0 +1,264 @@
+{
+ "name": "rs_deform_curves_on_surface_passthrough",
+ "blender_version": "5.1.1",
+ "tolerance": {},
+ "trees": [
+  {
+   "name": "rs_deform_curves_on_surface_passthrough",
+   "bl_idname": "GeometryNodeTree",
+   "interface": [
+    {
+     "name": "Geometry",
+     "identifier": "Socket_1",
+     "in_out": "OUTPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false,
+     "description": ""
+    },
+    {
+     "name": "Geometry",
+     "identifier": "Socket_0",
+     "in_out": "INPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false,
+     "description": ""
+    }
+   ],
+   "nodes": [
+    {
+     "name": "Group Input",
+     "label": "",
+     "default_label": "Group Input",
+     "type": "GROUP_INPUT",
+     "bl_idname": "NodeGroupInput",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_0",
+       "type": "GEOMETRY",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      -400.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Group Output",
+     "label": "",
+     "default_label": "Group Output",
+     "type": "GROUP_OUTPUT",
+     "bl_idname": "NodeGroupOutput",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_1",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Deform Curves on Surface",
+         "socket": "Curves"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [],
+     "location": [
+      400.0,
+      0.0
+     ],
+     "mute": false,
+     "is_active_output": true
+    },
+    {
+     "name": "Curve Line",
+     "label": "",
+     "default_label": "Curve Line",
+     "type": "CURVE_PRIMITIVE_LINE",
+     "bl_idname": "GeometryNodeCurvePrimitiveLine",
+     "inputs": [
+      {
+       "name": "Start",
+       "identifier": "Start",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "End",
+       "identifier": "End",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        1.0,
+        2.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Direction",
+       "identifier": "Direction",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        1.0
+       ],
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Length",
+       "identifier": "Length",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.0,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Curve",
+       "identifier": "Curve",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Deform Curves on Surface",
+         "socket": "Curves"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "mode": "POINTS"
+    },
+    {
+     "name": "Deform Curves on Surface",
+     "label": "",
+     "default_label": "Deform Curves on Surface",
+     "type": "DEFORM_CURVES_ON_SURFACE",
+     "bl_idname": "GeometryNodeDeformCurvesOnSurface",
+     "inputs": [
+      {
+       "name": "Curves",
+       "identifier": "Curves",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Curve Line",
+         "socket": "Curve"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Curves",
+       "identifier": "Curves",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Group Output",
+         "socket": "Socket_1"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    }
+   ]
+  }
+ ],
+ "expected": {
+  "mesh": null,
+  "pointcloud": null,
+  "curves": {
+   "point": 2,
+   "splines": 1,
+   "cyclic": [
+    false
+   ],
+   "bounds": {
+    "min": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "max": [
+     1.0,
+     2.0,
+     0.0
+    ]
+   },
+   "positionChecksum": 3.0
+  },
+  "instances": null
+ }
+}

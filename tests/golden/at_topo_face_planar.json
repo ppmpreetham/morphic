@@ -17,13 +17,19 @@
      "name": "Geometry",
      "identifier": "Socket_1",
      "in_out": "OUTPUT",
-     "socket_type": "NodeSocketGeometry"
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false,
+     "description": ""
     },
     {
      "name": "Geometry",
      "identifier": "Socket_0",
      "in_out": "INPUT",
-     "socket_type": "NodeSocketGeometry"
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false,
+     "description": ""
     }
    ],
    "nodes": [
@@ -1174,7 +1180,7 @@
        "type": "BOOLEAN",
        "links": [
         {
-         "node": "Math.007",
+         "node": "Store Named Attribute.001",
          "socket": "Value"
         }
        ],
@@ -1189,177 +1195,6 @@
       0.0
      ],
      "mute": false
-    },
-    {
-     "name": "Index.002",
-     "label": "",
-     "default_label": "Index",
-     "type": "INDEX",
-     "bl_idname": "GeometryNodeInputIndex",
-     "inputs": [],
-     "outputs": [
-      {
-       "name": "Index",
-       "identifier": "Index",
-       "type": "INT",
-       "links": [
-        {
-         "node": "Math.006",
-         "socket": "Value"
-        }
-       ],
-       "value": 0,
-       "enabled": true,
-       "is_multi_input": false,
-       "display_shape": "DIAMOND"
-      }
-     ],
-     "location": [
-      0.0,
-      0.0
-     ],
-     "mute": false
-    },
-    {
-     "name": "Math.006",
-     "label": "",
-     "default_label": "Math",
-     "type": "MATH",
-     "bl_idname": "ShaderNodeMath",
-     "inputs": [
-      {
-       "name": "Value",
-       "identifier": "Value",
-       "type": "VALUE",
-       "links": [
-        {
-         "node": "Index.002",
-         "socket": "Index"
-        }
-       ],
-       "value": 0.5,
-       "enabled": true,
-       "is_multi_input": false,
-       "display_shape": "CIRCLE"
-      },
-      {
-       "name": "Value",
-       "identifier": "Value_001",
-       "type": "VALUE",
-       "links": [],
-       "value": 1.0,
-       "enabled": true,
-       "is_multi_input": false,
-       "display_shape": "CIRCLE"
-      },
-      {
-       "name": "Value",
-       "identifier": "Value_002",
-       "type": "VALUE",
-       "links": [],
-       "value": 0.5,
-       "enabled": false,
-       "is_multi_input": false,
-       "display_shape": "CIRCLE"
-      }
-     ],
-     "outputs": [
-      {
-       "name": "Value",
-       "identifier": "Value",
-       "type": "VALUE",
-       "links": [
-        {
-         "node": "Math.007",
-         "socket": "Value_001"
-        }
-       ],
-       "value": 0.0,
-       "enabled": true,
-       "is_multi_input": false,
-       "display_shape": "CIRCLE"
-      }
-     ],
-     "location": [
-      0.0,
-      0.0
-     ],
-     "mute": false,
-     "operation": "ADD",
-     "use_clamp": false
-    },
-    {
-     "name": "Math.007",
-     "label": "",
-     "default_label": "Math",
-     "type": "MATH",
-     "bl_idname": "ShaderNodeMath",
-     "inputs": [
-      {
-       "name": "Value",
-       "identifier": "Value",
-       "type": "VALUE",
-       "links": [
-        {
-         "node": "Is Face Planar.001",
-         "socket": "Planar"
-        }
-       ],
-       "value": 0.5,
-       "enabled": true,
-       "is_multi_input": false,
-       "display_shape": "CIRCLE"
-      },
-      {
-       "name": "Value",
-       "identifier": "Value_001",
-       "type": "VALUE",
-       "links": [
-        {
-         "node": "Math.006",
-         "socket": "Value"
-        }
-       ],
-       "value": 0.5,
-       "enabled": true,
-       "is_multi_input": false,
-       "display_shape": "CIRCLE"
-      },
-      {
-       "name": "Value",
-       "identifier": "Value_002",
-       "type": "VALUE",
-       "links": [],
-       "value": 0.5,
-       "enabled": false,
-       "is_multi_input": false,
-       "display_shape": "CIRCLE"
-      }
-     ],
-     "outputs": [
-      {
-       "name": "Value",
-       "identifier": "Value",
-       "type": "VALUE",
-       "links": [
-        {
-         "node": "Store Named Attribute.001",
-         "socket": "Value"
-        }
-       ],
-       "value": 0.0,
-       "enabled": true,
-       "is_multi_input": false,
-       "display_shape": "CIRCLE"
-      }
-     ],
-     "location": [
-      0.0,
-      0.0
-     ],
-     "mute": false,
-     "operation": "MULTIPLY",
-     "use_clamp": false
     },
     {
      "name": "Store Named Attribute",
@@ -1489,14 +1324,14 @@
       {
        "name": "Value",
        "identifier": "Value",
-       "type": "INT",
+       "type": "BOOLEAN",
        "links": [
         {
-         "node": "Math.007",
-         "socket": "Value"
+         "node": "Is Face Planar.001",
+         "socket": "Planar"
         }
        ],
-       "value": 0,
+       "value": false,
        "enabled": true,
        "is_multi_input": false,
        "display_shape": "DIAMOND"
@@ -1524,7 +1359,7 @@
       0.0
      ],
      "mute": false,
-     "data_type": "INT",
+     "data_type": "BOOLEAN",
      "domain": "FACE"
     },
     {
@@ -1642,8 +1477,8 @@
     "b": {
      "domain": "FACE",
      "count": 12,
-     "sum": 32.0,
-     "absSum": 32.0
+     "sum": 10.0,
+     "absSum": 10.0
     },
     "p": {
      "domain": "POINT",

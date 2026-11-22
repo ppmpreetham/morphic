@@ -9,9 +9,55 @@
 # Only mesh objects carry geometry (evaluated, with modifiers applied). Other object types
 # carry transforms only.
 
+import array
+import base64
+
 import bpy
 
 SCENE_TREE_NAME = "__scene__"
+
+# Pixel data is shipped for images up to this many pixels (1024 x 1024); larger images carry
+# only their size, and texture lookups in the browser return zero (no pixels).
+MAX_IMAGE_PIXELS = 1024 * 1024
+
+
+def _image_payload(image):
+    """Image Info / Image Texture inputs: size, alpha planes, color space and pixels.
+
+    Byte images ship their raw RGBA bytes (straight alpha, in the image's color space); float
+    images ship their float buffer. The runtime converts bytes to the linear float buffer
+    Blender samples (IMB_float_from_byte).
+    """
+    width, height = (int(v) for v in image.size)
+    is_float = bool(image.is_float)
+    depth = int(image.depth)
+    payload = {
+        "width": width,
+        "height": height,
+        "planes": depth // 4 if is_float else depth,
+        "is_float": is_float,
+        "alpha_mode": image.alpha_mode,
+        "colorspace": image.colorspace_settings.name,
+        "is_data": bool(image.colorspace_settings.is_data),
+        "source": image.source,
+        "frame_count": int(image.frame_duration) if image.source == "MOVIE" else 1,
+        "fps": 0.0,
+    }
+    count = width * height
+    if 0 < count <= MAX_IMAGE_PIXELS and depth > 0:
+        pixels = array.array("f", [0.0]) * (count * 4)
+        image.pixels.foreach_get(pixels)
+        if is_float:
+            payload["pixels_f32"] = base64.b64encode(pixels.tobytes()).decode("ascii")
+        else:
+            try:
+                import numpy  # bundled with Blender; much faster for large images
+                values = numpy.frombuffer(pixels, dtype=numpy.float32)
+                data = numpy.clip(numpy.floor(values * 255.0 + 0.5), 0, 255).astype(numpy.uint8).tobytes()
+            except ImportError:
+                data = bytes(max(0, min(255, int(v * 255.0 + 0.5))) for v in pixels)
+            payload["pixels_u8"] = base64.b64encode(data).decode("ascii")
+    return payload
 
 
 def _matrix(m):
@@ -97,6 +143,15 @@ def serialize_scene(scene=None, self_object=None, depsgraph=None):
             "instance_offset": [float(c) for c in coll.instance_offset],
         }
 
+    images = {}
+    for image in bpy.data.images:
+        if image.type in {"RENDER_RESULT", "COMPOSITING"}:
+            continue
+        try:
+            images[image.name] = _image_payload(image)
+        except Exception:  # unreadable file, missing movie, ...
+            continue
+
     render = scene.render
     return {
         "frame": int(scene.frame_current),
@@ -112,6 +167,7 @@ def serialize_scene(scene=None, self_object=None, depsgraph=None):
         "pixel_aspect_y": float(render.pixel_aspect_y),
         "objects": objects,
         "collections": collections,
+        "images": images,
     }
 
 

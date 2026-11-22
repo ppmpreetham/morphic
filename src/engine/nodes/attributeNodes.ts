@@ -127,6 +127,12 @@ export function readTypedField(ctx: NodeContext, node: BlenderNode, socket: Blen
   const kind = fieldKindOf(type)
   const linked = readLinkedValue(ctx, socket)
   const convert = (value: FieldScalar): FieldScalar => decodeValue(type, encodeValue(type, value), type)
+  const quaternion = (linked as { quaternion?: unknown } | null)?.quaternion
+  if (type === "QUATERNION" && typeof quaternion === "function") {
+    // Keep the exact quaternion (its sign is lost in the Euler representation); encodeValue takes it as is.
+    const exact = quaternion as (index: number, context: FieldContext) => number[]
+    return createField(`${(linked as AnyField).label} as QUATERNION`, kind, (index, context) => exact(index, context) as unknown as FieldScalar)
+  }
   if (linked && isFieldValue(linked)) {
     const source = linked as AnyField
     return createField(`${source.label} as ${type}`, kind, (index, context) => convert(source.evaluate(index, context)))

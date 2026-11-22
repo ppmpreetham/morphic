@@ -1,0 +1,8225 @@
+{
+ "name": "bool_attr_hole_tolerant_intersect",
+ "blender_version": "5.1.1",
+ "tolerance": {
+  "check_attributes": [
+   "pf",
+   "pv",
+   "ff",
+   "fi",
+   "ef",
+   "cf",
+   "ci",
+   "cb",
+   "b_only",
+   "uv",
+   "material_index",
+   "sharp_face",
+   "isect"
+  ]
+ },
+ "trees": [
+  {
+   "name": "bool_attr_hole_tolerant_intersect",
+   "bl_idname": "GeometryNodeTree",
+   "interface": [
+    {
+     "name": "Geometry",
+     "identifier": "Socket_1",
+     "in_out": "OUTPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false,
+     "description": ""
+    },
+    {
+     "name": "Geometry",
+     "identifier": "Socket_0",
+     "in_out": "INPUT",
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false,
+     "description": ""
+    }
+   ],
+   "nodes": [
+    {
+     "name": "Group Input",
+     "label": "",
+     "default_label": "Group Input",
+     "type": "GROUP_INPUT",
+     "bl_idname": "NodeGroupInput",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_0",
+       "type": "GEOMETRY",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      -400.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Group Output",
+     "label": "",
+     "default_label": "Group Output",
+     "type": "GROUP_OUTPUT",
+     "bl_idname": "NodeGroupOutput",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Socket_1",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.013",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "",
+       "identifier": "__extend__",
+       "type": "CUSTOM",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [],
+     "location": [
+      400.0,
+      0.0
+     ],
+     "mute": false,
+     "is_active_output": true
+    },
+    {
+     "name": "Cube",
+     "label": "",
+     "default_label": "Cube",
+     "type": "MESH_PRIMITIVE_CUBE",
+     "bl_idname": "GeometryNodeMeshCube",
+     "inputs": [
+      {
+       "name": "Size",
+       "identifier": "Size",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        2.0,
+        2.0,
+        2.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Vertices X",
+       "identifier": "Vertices X",
+       "type": "INT",
+       "links": [],
+       "value": 2,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Vertices Y",
+       "identifier": "Vertices Y",
+       "type": "INT",
+       "links": [],
+       "value": 2,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Vertices Z",
+       "identifier": "Vertices Z",
+       "type": "INT",
+       "links": [],
+       "value": 2,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Mesh",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "UV Map",
+       "identifier": "UV Map",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Index",
+     "label": "",
+     "default_label": "Index",
+     "type": "INDEX",
+     "bl_idname": "GeometryNodeInputIndex",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Index",
+       "identifier": "Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Math",
+         "socket": "Value"
+        },
+        {
+         "node": "Math.004",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Math",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.2999999523162842,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.001",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.001",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.002",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.002",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.001",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.003",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "SINE",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.003",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.002",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 2.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.005",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.004",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.10000000149011612,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.005",
+         "socket": "Value_001"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.005",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.003",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.004",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Store Named Attribute",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Store Named Attribute",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Cube",
+         "socket": "Mesh"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "pf",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.005",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.001",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "FLOAT",
+     "domain": "POINT"
+    },
+    {
+     "name": "Index.001",
+     "label": "",
+     "default_label": "Index",
+     "type": "INDEX",
+     "bl_idname": "GeometryNodeInputIndex",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Index",
+       "identifier": "Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Math.006",
+         "socket": "Value"
+        },
+        {
+         "node": "Math.008",
+         "socket": "Value"
+        },
+        {
+         "node": "Math.010",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Math.006",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.001",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.007",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.007",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.006",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Combine XYZ",
+         "socket": "X"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "SINE",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.008",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.001",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.699999988079071,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.009",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.009",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.008",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Combine XYZ",
+         "socket": "Y"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "COSINE",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.010",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.001",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.10000000149011612,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Combine XYZ",
+         "socket": "Z"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Combine XYZ",
+     "label": "",
+     "default_label": "Combine XYZ",
+     "type": "COMBXYZ",
+     "bl_idname": "ShaderNodeCombineXYZ",
+     "inputs": [
+      {
+       "name": "X",
+       "identifier": "X",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.007",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Y",
+       "identifier": "Y",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.009",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Z",
+       "identifier": "Z",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.010",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Vector",
+       "identifier": "Vector",
+       "type": "VECTOR",
+       "links": [
+        {
+         "node": "Store Named Attribute.001",
+         "socket": "Value"
+        }
+       ],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Store Named Attribute.001",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "pv",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VECTOR",
+       "links": [
+        {
+         "node": "Combine XYZ",
+         "socket": "Vector"
+        }
+       ],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.002",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "FLOAT_VECTOR",
+     "domain": "POINT"
+    },
+    {
+     "name": "Index.002",
+     "label": "",
+     "default_label": "Index",
+     "type": "INDEX",
+     "bl_idname": "GeometryNodeInputIndex",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Index",
+       "identifier": "Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Math.011",
+         "socket": "Value"
+        },
+        {
+         "node": "Math.015",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Math.011",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.002",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.2999999523162842,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.012",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.012",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.011",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.4000000059604645,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.013",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.013",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.012",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.014",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "SINE",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.014",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.013",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 2.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.016",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.015",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.002",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.10000000149011612,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.016",
+         "socket": "Value_001"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.016",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.014",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.015",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Store Named Attribute.002",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Store Named Attribute.002",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.001",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "ff",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.016",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.003",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "FLOAT",
+     "domain": "FACE"
+    },
+    {
+     "name": "Index.003",
+     "label": "",
+     "default_label": "Index",
+     "type": "INDEX",
+     "bl_idname": "GeometryNodeInputIndex",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Index",
+       "identifier": "Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Math.017",
+         "socket": "Value"
+        },
+        {
+         "node": "Math.017",
+         "socket": "Value_001"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Math.017",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.003",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.003",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.018",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.018",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.017",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Integer Math",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Integer Math",
+     "label": "",
+     "default_label": "Integer Math",
+     "type": "INTEGER_MATH",
+     "bl_idname": "FunctionNodeIntegerMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Math.018",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "INT",
+       "links": [],
+       "value": 7,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "INT",
+       "links": [],
+       "value": 0,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Store Named Attribute.003",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "FLOORED_MODULO"
+    },
+    {
+     "name": "Store Named Attribute.003",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.002",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "fi",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Integer Math",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.004",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "INT",
+     "domain": "FACE"
+    },
+    {
+     "name": "Index.004",
+     "label": "",
+     "default_label": "Index",
+     "type": "INDEX",
+     "bl_idname": "GeometryNodeInputIndex",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Index",
+       "identifier": "Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Math.019",
+         "socket": "Value"
+        },
+        {
+         "node": "Math.023",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Math.019",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.004",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.2999999523162842,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.020",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.020",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.019",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.800000011920929,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.021",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.021",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.020",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.022",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "SINE",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.022",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.021",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 2.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.024",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.023",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.004",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.10000000149011612,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.024",
+         "socket": "Value_001"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.024",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.022",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.023",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Store Named Attribute.004",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Store Named Attribute.004",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.003",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "ef",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.024",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.005",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "FLOAT",
+     "domain": "EDGE"
+    },
+    {
+     "name": "Index.005",
+     "label": "",
+     "default_label": "Index",
+     "type": "INDEX",
+     "bl_idname": "GeometryNodeInputIndex",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Index",
+       "identifier": "Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Math.025",
+         "socket": "Value"
+        },
+        {
+         "node": "Math.029",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Math.025",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.005",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.2999999523162842,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.026",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.026",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.025",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.100000023841858,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.027",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.027",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.026",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.028",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "SINE",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.028",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.027",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 2.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.030",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.029",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.005",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.10000000149011612,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.030",
+         "socket": "Value_001"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.030",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.028",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.029",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Store Named Attribute.005",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Store Named Attribute.005",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.004",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "cf",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.030",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.006",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "FLOAT",
+     "domain": "CORNER"
+    },
+    {
+     "name": "Index.006",
+     "label": "",
+     "default_label": "Index",
+     "type": "INDEX",
+     "bl_idname": "GeometryNodeInputIndex",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Index",
+       "identifier": "Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Math.031",
+         "socket": "Value"
+        },
+        {
+         "node": "Math.031",
+         "socket": "Value_001"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Math.031",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.006",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.006",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.032",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.032",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.031",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 2.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Integer Math.001",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Integer Math.001",
+     "label": "",
+     "default_label": "Integer Math",
+     "type": "INTEGER_MATH",
+     "bl_idname": "FunctionNodeIntegerMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Math.032",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "INT",
+       "links": [],
+       "value": 7,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "INT",
+       "links": [],
+       "value": 0,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Store Named Attribute.006",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "FLOORED_MODULO"
+    },
+    {
+     "name": "Store Named Attribute.006",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.005",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "ci",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Integer Math.001",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.007",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "INT",
+     "domain": "CORNER"
+    },
+    {
+     "name": "Index.007",
+     "label": "",
+     "default_label": "Index",
+     "type": "INDEX",
+     "bl_idname": "GeometryNodeInputIndex",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Index",
+       "identifier": "Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Math.033",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Math.033",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.007",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.7000000476837158,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.034",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.034",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.033",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.035",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.035",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.034",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Compare",
+         "socket": "A"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "SINE",
+     "use_clamp": false
+    },
+    {
+     "name": "Compare",
+     "label": "",
+     "default_label": "Compare",
+     "type": "COMPARE",
+     "bl_idname": "FunctionNodeCompare",
+     "inputs": [
+      {
+       "name": "A",
+       "identifier": "A",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.035",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "B",
+       "identifier": "B",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.20000000298023224,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "A",
+       "identifier": "A_INT",
+       "type": "INT",
+       "links": [],
+       "value": 0,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "B",
+       "identifier": "B_INT",
+       "type": "INT",
+       "links": [],
+       "value": 0,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "A",
+       "identifier": "A_VEC3",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "B",
+       "identifier": "B_VEC3",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "A",
+       "identifier": "A_COL",
+       "type": "RGBA",
+       "links": [],
+       "value": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+       ],
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "B",
+       "identifier": "B_COL",
+       "type": "RGBA",
+       "links": [],
+       "value": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+       ],
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "A",
+       "identifier": "A_STR",
+       "type": "STRING",
+       "links": [],
+       "value": "",
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "B",
+       "identifier": "B_STR",
+       "type": "STRING",
+       "links": [],
+       "value": "",
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "C",
+       "identifier": "C",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.8999999761581421,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Angle",
+       "identifier": "Angle",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.08726649731397629,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Epsilon",
+       "identifier": "Epsilon",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0010000000474974513,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Result",
+       "identifier": "Result",
+       "type": "BOOLEAN",
+       "links": [
+        {
+         "node": "Store Named Attribute.007",
+         "socket": "Value"
+        }
+       ],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "GREATER_THAN",
+     "data_type": "FLOAT",
+     "mode": "ELEMENT"
+    },
+    {
+     "name": "Store Named Attribute.007",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.006",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "cb",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "BOOLEAN",
+       "links": [
+        {
+         "node": "Compare",
+         "socket": "Result"
+        }
+       ],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Set Material Index",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "BOOLEAN",
+     "domain": "CORNER"
+    },
+    {
+     "name": "Index.008",
+     "label": "",
+     "default_label": "Index",
+     "type": "INDEX",
+     "bl_idname": "GeometryNodeInputIndex",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Index",
+       "identifier": "Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Integer Math.002",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Integer Math.002",
+     "label": "",
+     "default_label": "Integer Math",
+     "type": "INTEGER_MATH",
+     "bl_idname": "FunctionNodeIntegerMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Index.008",
+         "socket": "Index"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "INT",
+       "links": [],
+       "value": 3,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "INT",
+       "links": [],
+       "value": 0,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Set Material Index",
+         "socket": "Material Index"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "FLOORED_MODULO"
+    },
+    {
+     "name": "Set Material Index",
+     "label": "",
+     "default_label": "Set Material Index",
+     "type": "SET_MATERIAL_INDEX",
+     "bl_idname": "GeometryNodeSetMaterialIndex",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.007",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Material Index",
+       "identifier": "Material Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Integer Math.002",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Set Shade Smooth",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Index.009",
+     "label": "",
+     "default_label": "Index",
+     "type": "INDEX",
+     "bl_idname": "GeometryNodeInputIndex",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Index",
+       "identifier": "Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Math.036",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Math.036",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.009",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.7000000476837158,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.037",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.037",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.036",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.30000001192092896,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.038",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.038",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.037",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Compare.001",
+         "socket": "A"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "SINE",
+     "use_clamp": false
+    },
+    {
+     "name": "Compare.001",
+     "label": "",
+     "default_label": "Compare",
+     "type": "COMPARE",
+     "bl_idname": "FunctionNodeCompare",
+     "inputs": [
+      {
+       "name": "A",
+       "identifier": "A",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.038",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "B",
+       "identifier": "B",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.20000000298023224,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "A",
+       "identifier": "A_INT",
+       "type": "INT",
+       "links": [],
+       "value": 0,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "B",
+       "identifier": "B_INT",
+       "type": "INT",
+       "links": [],
+       "value": 0,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "A",
+       "identifier": "A_VEC3",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "B",
+       "identifier": "B_VEC3",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "A",
+       "identifier": "A_COL",
+       "type": "RGBA",
+       "links": [],
+       "value": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+       ],
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "B",
+       "identifier": "B_COL",
+       "type": "RGBA",
+       "links": [],
+       "value": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+       ],
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "A",
+       "identifier": "A_STR",
+       "type": "STRING",
+       "links": [],
+       "value": "",
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "B",
+       "identifier": "B_STR",
+       "type": "STRING",
+       "links": [],
+       "value": "",
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "C",
+       "identifier": "C",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.8999999761581421,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Angle",
+       "identifier": "Angle",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.08726649731397629,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Epsilon",
+       "identifier": "Epsilon",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0010000000474974513,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Result",
+       "identifier": "Result",
+       "type": "BOOLEAN",
+       "links": [
+        {
+         "node": "Set Shade Smooth",
+         "socket": "Shade Smooth"
+        }
+       ],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "GREATER_THAN",
+     "data_type": "FLOAT",
+     "mode": "ELEMENT"
+    },
+    {
+     "name": "Set Shade Smooth",
+     "label": "",
+     "default_label": "Set Shade Smooth",
+     "type": "SET_SHADE_SMOOTH",
+     "bl_idname": "GeometryNodeSetShadeSmooth",
+     "inputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Set Material Index",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Shade Smooth",
+       "identifier": "Shade Smooth",
+       "type": "BOOLEAN",
+       "links": [
+        {
+         "node": "Compare.001",
+         "socket": "Result"
+        }
+       ],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Delete Geometry",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "domain": "FACE"
+    },
+    {
+     "name": "Position",
+     "label": "",
+     "default_label": "Position",
+     "type": "POSITION",
+     "bl_idname": "GeometryNodeInputPosition",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Position",
+       "identifier": "Position",
+       "type": "VECTOR",
+       "links": [
+        {
+         "node": "Separate XYZ",
+         "socket": "Vector"
+        }
+       ],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Separate XYZ",
+     "label": "",
+     "default_label": "Separate XYZ",
+     "type": "SEPXYZ",
+     "bl_idname": "ShaderNodeSeparateXYZ",
+     "inputs": [
+      {
+       "name": "Vector",
+       "identifier": "Vector",
+       "type": "VECTOR",
+       "links": [
+        {
+         "node": "Position",
+         "socket": "Position"
+        }
+       ],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "X",
+       "identifier": "X",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Y",
+       "identifier": "Y",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Z",
+       "identifier": "Z",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Compare.002",
+         "socket": "A"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Compare.002",
+     "label": "",
+     "default_label": "Compare",
+     "type": "COMPARE",
+     "bl_idname": "FunctionNodeCompare",
+     "inputs": [
+      {
+       "name": "A",
+       "identifier": "A",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Separate XYZ",
+         "socket": "Z"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "B",
+       "identifier": "B",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.8999999761581421,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "A",
+       "identifier": "A_INT",
+       "type": "INT",
+       "links": [],
+       "value": 0,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "B",
+       "identifier": "B_INT",
+       "type": "INT",
+       "links": [],
+       "value": 0,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "A",
+       "identifier": "A_VEC3",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "B",
+       "identifier": "B_VEC3",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "A",
+       "identifier": "A_COL",
+       "type": "RGBA",
+       "links": [],
+       "value": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+       ],
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "B",
+       "identifier": "B_COL",
+       "type": "RGBA",
+       "links": [],
+       "value": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+       ],
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "A",
+       "identifier": "A_STR",
+       "type": "STRING",
+       "links": [],
+       "value": "",
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "B",
+       "identifier": "B_STR",
+       "type": "STRING",
+       "links": [],
+       "value": "",
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "C",
+       "identifier": "C",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.8999999761581421,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Angle",
+       "identifier": "Angle",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.08726649731397629,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Epsilon",
+       "identifier": "Epsilon",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.0010000000474974513,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Result",
+       "identifier": "Result",
+       "type": "BOOLEAN",
+       "links": [
+        {
+         "node": "Delete Geometry",
+         "socket": "Selection"
+        }
+       ],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "GREATER_THAN",
+     "data_type": "FLOAT",
+     "mode": "ELEMENT"
+    },
+    {
+     "name": "Delete Geometry",
+     "label": "",
+     "default_label": "Delete Geometry",
+     "type": "DELETE_GEOMETRY",
+     "bl_idname": "GeometryNodeDeleteGeometry",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Set Shade Smooth",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [
+        {
+         "node": "Compare.002",
+         "socket": "Result"
+        }
+       ],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Mesh Boolean",
+         "socket": "Mesh 2"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "mode": "ONLY_FACE",
+     "domain": "FACE"
+    },
+    {
+     "name": "UV Sphere",
+     "label": "",
+     "default_label": "UV Sphere",
+     "type": "MESH_PRIMITIVE_UV_SPHERE",
+     "bl_idname": "GeometryNodeMeshUVSphere",
+     "inputs": [
+      {
+       "name": "Segments",
+       "identifier": "Segments",
+       "type": "INT",
+       "links": [],
+       "value": 8,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Rings",
+       "identifier": "Rings",
+       "type": "INT",
+       "links": [],
+       "value": 4,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Radius",
+       "identifier": "Radius",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.800000011920929,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Mesh",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.008",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "UV Map",
+       "identifier": "UV Map",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Index.010",
+     "label": "",
+     "default_label": "Index",
+     "type": "INDEX",
+     "bl_idname": "GeometryNodeInputIndex",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Index",
+       "identifier": "Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Math.039",
+         "socket": "Value"
+        },
+        {
+         "node": "Math.043",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Math.039",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.010",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.2999999523162842,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.040",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.040",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.039",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.041",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.041",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.040",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.042",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "SINE",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.042",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.041",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 2.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.044",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.043",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.010",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.10000000149011612,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.044",
+         "socket": "Value_001"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.044",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.042",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.043",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Store Named Attribute.008",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Store Named Attribute.008",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "UV Sphere",
+         "socket": "Mesh"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "pf",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.044",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.009",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "FLOAT",
+     "domain": "POINT"
+    },
+    {
+     "name": "Index.011",
+     "label": "",
+     "default_label": "Index",
+     "type": "INDEX",
+     "bl_idname": "GeometryNodeInputIndex",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Index",
+       "identifier": "Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Math.045",
+         "socket": "Value"
+        },
+        {
+         "node": "Math.049",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Math.045",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.011",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.2999999523162842,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.046",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.046",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.045",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.047",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.047",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.046",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.048",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "SINE",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.048",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.047",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 2.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.050",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.049",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.011",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.10000000149011612,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.050",
+         "socket": "Value_001"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.050",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.048",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.049",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Store Named Attribute.009",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Store Named Attribute.009",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.008",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "ff",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.050",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.010",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "FLOAT",
+     "domain": "FACE"
+    },
+    {
+     "name": "Index.012",
+     "label": "",
+     "default_label": "Index",
+     "type": "INDEX",
+     "bl_idname": "GeometryNodeInputIndex",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Index",
+       "identifier": "Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Math.051",
+         "socket": "Value"
+        },
+        {
+         "node": "Math.055",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Math.051",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.012",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.2999999523162842,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.052",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.052",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.051",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.899999976158142,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.053",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.053",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.052",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.054",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "SINE",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.054",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.053",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 2.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.056",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.055",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.012",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.10000000149011612,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.056",
+         "socket": "Value_001"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.056",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.054",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.055",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Store Named Attribute.010",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Store Named Attribute.010",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.009",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "ef",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.056",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.011",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "FLOAT",
+     "domain": "EDGE"
+    },
+    {
+     "name": "Index.013",
+     "label": "",
+     "default_label": "Index",
+     "type": "INDEX",
+     "bl_idname": "GeometryNodeInputIndex",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Index",
+       "identifier": "Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Math.057",
+         "socket": "Value"
+        },
+        {
+         "node": "Math.061",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Math.057",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.013",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.2999999523162842,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.058",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.058",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.057",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 2.299999952316284,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.059",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.059",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.058",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.060",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "SINE",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.060",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.059",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 2.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.062",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.061",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.013",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.10000000149011612,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.062",
+         "socket": "Value_001"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.062",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.060",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.061",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Store Named Attribute.011",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Store Named Attribute.011",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.010",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "cf",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.062",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.012",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "FLOAT",
+     "domain": "CORNER"
+    },
+    {
+     "name": "Index.014",
+     "label": "",
+     "default_label": "Index",
+     "type": "INDEX",
+     "bl_idname": "GeometryNodeInputIndex",
+     "inputs": [],
+     "outputs": [
+      {
+       "name": "Index",
+       "identifier": "Index",
+       "type": "INT",
+       "links": [
+        {
+         "node": "Math.063",
+         "socket": "Value"
+        },
+        {
+         "node": "Math.067",
+         "socket": "Value"
+        }
+       ],
+       "value": 0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Math.063",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.014",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 1.2999999523162842,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.064",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.064",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.063",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 3.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.065",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.065",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.064",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.066",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "SINE",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.066",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.065",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 2.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.068",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.067",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Index.014",
+         "socket": "Index"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.10000000149011612,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.068",
+         "socket": "Value_001"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "MULTIPLY",
+     "use_clamp": false
+    },
+    {
+     "name": "Math.068",
+     "label": "",
+     "default_label": "Math",
+     "type": "MATH",
+     "bl_idname": "ShaderNodeMath",
+     "inputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.066",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_001",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.067",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.5,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value_002",
+       "type": "VALUE",
+       "links": [],
+       "value": 0.5,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Store Named Attribute.012",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "CIRCLE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "ADD",
+     "use_clamp": false
+    },
+    {
+     "name": "Store Named Attribute.012",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.011",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "b_only",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "VALUE",
+       "links": [
+        {
+         "node": "Math.068",
+         "socket": "Value"
+        }
+       ],
+       "value": 0.0,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Set Material Index.001",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "FLOAT",
+     "domain": "POINT"
+    },
+    {
+     "name": "Set Material Index.001",
+     "label": "",
+     "default_label": "Set Material Index",
+     "type": "SET_MATERIAL_INDEX",
+     "bl_idname": "GeometryNodeSetMaterialIndex",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.012",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Material Index",
+       "identifier": "Material Index",
+       "type": "INT",
+       "links": [],
+       "value": 4,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Transform Geometry",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Transform Geometry",
+     "label": "",
+     "default_label": "Transform Geometry",
+     "type": "TRANSFORM_GEOMETRY",
+     "bl_idname": "GeometryNodeTransform",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Set Material Index.001",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Mode",
+       "identifier": "Mode",
+       "type": "MENU",
+       "links": [],
+       "value": "Components",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Translation",
+       "identifier": "Translation",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        1.0299999713897705,
+        0.27000001072883606,
+        0.4099999964237213
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Rotation",
+       "identifier": "Rotation",
+       "type": "ROTATION",
+       "links": [],
+       "value": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Scale",
+       "identifier": "Scale",
+       "type": "VECTOR",
+       "links": [],
+       "value": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Transform",
+       "identifier": "Transform",
+       "type": "MATRIX",
+       "links": [],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Mesh Boolean",
+         "socket": "Mesh 2"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false
+    },
+    {
+     "name": "Mesh Boolean",
+     "label": "",
+     "default_label": "Mesh Boolean",
+     "type": "MESH_BOOLEAN",
+     "bl_idname": "GeometryNodeMeshBoolean",
+     "inputs": [
+      {
+       "name": "Mesh 1",
+       "identifier": "Mesh 1",
+       "type": "GEOMETRY",
+       "links": [],
+       "value": null,
+       "enabled": false,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Mesh",
+       "identifier": "Mesh 2",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Transform Geometry",
+         "socket": "Geometry"
+        },
+        {
+         "node": "Delete Geometry",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": true,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Self Intersection",
+       "identifier": "Self Intersection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Hole Tolerant",
+       "identifier": "Hole Tolerant",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Mesh",
+       "identifier": "Mesh",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Store Named Attribute.013",
+         "socket": "Geometry"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Intersecting Edges",
+       "identifier": "Intersecting Edges",
+       "type": "BOOLEAN",
+       "links": [
+        {
+         "node": "Store Named Attribute.013",
+         "socket": "Value"
+        }
+       ],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "operation": "INTERSECT",
+     "solver": "EXACT"
+    },
+    {
+     "name": "Store Named Attribute.013",
+     "label": "",
+     "default_label": "Store Named Attribute",
+     "type": "STORE_NAMED_ATTRIBUTE",
+     "bl_idname": "GeometryNodeStoreNamedAttribute",
+     "inputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Mesh Boolean",
+         "socket": "Mesh"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Selection",
+       "identifier": "Selection",
+       "type": "BOOLEAN",
+       "links": [],
+       "value": true,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      },
+      {
+       "name": "Name",
+       "identifier": "Name",
+       "type": "STRING",
+       "links": [],
+       "value": "isect",
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      },
+      {
+       "name": "Value",
+       "identifier": "Value",
+       "type": "BOOLEAN",
+       "links": [
+        {
+         "node": "Mesh Boolean",
+         "socket": "Intersecting Edges"
+        }
+       ],
+       "value": false,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "DIAMOND"
+      }
+     ],
+     "outputs": [
+      {
+       "name": "Geometry",
+       "identifier": "Geometry",
+       "type": "GEOMETRY",
+       "links": [
+        {
+         "node": "Group Output",
+         "socket": "Socket_1"
+        }
+       ],
+       "value": null,
+       "enabled": true,
+       "is_multi_input": false,
+       "display_shape": "LINE"
+      }
+     ],
+     "location": [
+      0.0,
+      0.0
+     ],
+     "mute": false,
+     "data_type": "BOOLEAN",
+     "domain": "EDGE"
+    }
+   ]
+  }
+ ],
+ "expected": {
+  "mesh": {
+   "point": 22,
+   "edge": 37,
+   "face": 16,
+   "corner": 69,
+   "bounds": {
+    "min": [
+     0.23,
+     -0.5176,
+     -0.3776
+    ],
+    "max": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "positionChecksum": 32.6583,
+   "attributes": {
+    "pf": {
+     "domain": "POINT",
+     "count": 22,
+     "sum": 11.0915,
+     "absSum": 15.7873
+    },
+    "pv": {
+     "domain": "POINT",
+     "count": 22,
+     "sum": 0.0,
+     "absSum": 0.0
+    },
+    "ff": {
+     "domain": "FACE",
+     "count": 16,
+     "sum": 24.22,
+     "absSum": 29.418
+    },
+    "fi": {
+     "domain": "FACE",
+     "count": 16,
+     "sum": 6.0,
+     "absSum": 6.0
+    },
+    "ef": {
+     "domain": "EDGE",
+     "count": 37,
+     "sum": 63.7373,
+     "absSum": 67.5565
+    },
+    "cf": {
+     "domain": "CORNER",
+     "count": 69,
+     "sum": 348.2729,
+     "absSum": 348.2729
+    },
+    "ci": {
+     "domain": "CORNER",
+     "count": 69,
+     "sum": 49.0,
+     "absSum": 49.0
+    },
+    "cb": {
+     "domain": "CORNER",
+     "count": 69,
+     "sum": 4.0,
+     "absSum": 4.0
+    },
+    "b_only": {
+     "domain": "POINT",
+     "count": 22,
+     "sum": 10.8925,
+     "absSum": 12.6916
+    },
+    "material_index": {
+     "domain": "FACE",
+     "count": 16,
+     "sum": 0.0,
+     "absSum": 0.0
+    },
+    "sharp_face": {
+     "domain": "FACE",
+     "count": 16,
+     "sum": 15.0,
+     "absSum": 15.0
+    },
+    "isect": {
+     "domain": "EDGE",
+     "count": 37,
+     "sum": 12.0,
+     "absSum": 12.0
+    }
+   }
+  },
+  "pointcloud": null,
+  "curves": null,
+  "instances": null
+ }
+}

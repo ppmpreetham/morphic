@@ -11,7 +11,7 @@ behaviour, checked against output from Blender itself.
 ## Features
 
 - **Blender-accurate evaluation.** Of Blender 5.1's 333 node types, all are implemented and
-  316 are verified against real Blender output across more than 800 comparison cases.
+  verified against real Blender output across more than 1,100 comparison cases.
 - **Real meshes, curves, point clouds, instances and volumes**, using Blender's data layout
   (n-gon faces, attribute domains, Z-up coordinates, sparse OpenVDB-style volume grids).
 - **Exact noise and randomness.** Noise, Voronoi, Random Value and Distribute Points produce the
@@ -85,20 +85,17 @@ Morphic targets **Blender 5.1**. Exports from Blender 4.x should load too, but a
 | | |
 | --- | --- |
 | Node types implemented | 333 of 333 |
-| Verified against Blender output | 316 |
-| Implemented, no comparison case yet | 17 (mostly small curve inputs) |
+| Verified against Blender output | 333 |
+| Comparison cases | 1100+ |
 
 Known differences:
 
-- **Mesh Boolean** produces the right shape but doesn't carry attributes (UVs, materials) over
-  yet, and some vertex orders differ.
-- **UV Unwrap** matches Blender only for flat islands. **UV Tangent** and **Pack UV Islands** are
-  not ported.
-- **Volume to Mesh** ignores Adaptivity above 0, and **Grid Advect** passes its grid through.
-- **Sample Nearest** can pick a different element when several are exactly equally close.
-- **Images, fonts and grease pencil** aren't available in the browser: image nodes return
-  Blender's no-image defaults, String to Curves draws placeholder boxes, and grease-pencil data
-  is only partly supported.
+- **Mesh Boolean** matches Blender exactly with the Exact solver. With Float and Manifold, shape
+  and attributes match but element order can differ (Blender's own Float order isn't stable).
+- **Images** come along with add-on exports (pixels for images up to 1024 × 1024; larger ones
+  sample as transparent black). **Import** nodes can't read files from your disk.
+- **Fonts and grease pencil** aren't available in the browser: String to Curves draws placeholder
+  boxes, and grease-pencil data is only partly supported.
 
 ## How it works
 

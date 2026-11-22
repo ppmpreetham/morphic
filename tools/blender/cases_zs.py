@@ -1395,3 +1395,139 @@ def _(b):
     back = b.node("GeometryNodeGreasePencilToCurves")
     b.link(merge, "Grease Pencil", back, "Grease Pencil")
     b.out(back)
+
+
+# --- Object / Collection / Image input nodes ------------------------------------------
+
+@case("zs_input_object")
+def _(b):
+    obj = make_mesh_object("zs_input_obj_target", *TRI, location=(1, -1, 2), rotation=(0.2, 0, 0.6), scale=(1, 1.5, 1))
+    inp = b.node("GeometryNodeInputObject")
+    inp.object = obj
+    info = b.node("GeometryNodeObjectInfo", transform_space="ORIGINAL")
+    b.link(inp, "Object", info, "Object")
+    join = b.node("GeometryNodeJoinGeometry")
+    b.link(info, "Geometry", join, "Geometry")
+    b.link(offset_vec(b, line(b, 2), "Mesh", info, "Location"), "Geometry", join, "Geometry")
+    b.out(join)
+
+
+@case("zs_input_object_none")
+def _(b):
+    inp = b.node("GeometryNodeInputObject")
+    info = b.node("GeometryNodeObjectInfo")
+    b.link(inp, "Object", info, "Object")
+    join = b.node("GeometryNodeJoinGeometry")
+    b.link(info, "Geometry", join, "Geometry")
+    b.link(offset_vec(b, line(b, 2), "Mesh", info, "Scale"), "Geometry", join, "Geometry")
+    b.out(join)
+
+
+@case("zs_input_collection")
+def _(b):
+    coll = bpy.data.collections.new("zs_input_coll")
+    bpy.context.scene.collection.children.link(coll)
+    make_mesh_object("zs_input_coll_a", *QUAD, location=(2, 0, 0), collection=coll)
+    make_mesh_object("zs_input_coll_b", *TRI, location=(-1, 1, 0.5), collection=coll)
+    inp = b.node("GeometryNodeInputCollection")
+    inp.collection = coll
+    ci = b.node("GeometryNodeCollectionInfo", transform_space="ORIGINAL", inputs={"Separate Children": True})
+    b.link(inp, "Collection", ci, "Collection")
+    b.out(b.node("GeometryNodeRealizeInstances", inputs={"Geometry": (ci, "Instances")}))
+
+
+@case("zs_input_image")
+def _(b):
+    img = bpy.data.images.new("zs_input_img", width=6, height=3)
+    inp = b.node("GeometryNodeInputImage")
+    inp.image = img
+    info = b.node("GeometryNodeImageInfo")
+    b.link(inp, "Image", info, "Image")
+    v = b.node("ShaderNodeCombineXYZ")
+    b.link(info, "Width", v, "X")
+    b.link(info, "Height", v, "Y")
+    b.link(info, "Has Alpha", v, "Z")
+    b.out(offset_vec(b, line(b, 2), "Mesh", v, "Vector"))
+
+
+def _pattern_image(name, width, height, is_float, alpha=True):
+    img = bpy.data.images.new(name, width=width, height=height, alpha=alpha, float_buffer=is_float)
+    px = []
+    for y in range(height):
+        for x in range(width):
+            r = (x * 37 + y * 11) % 17 / 16.0
+            g = (x * 5 + y * 23) % 13 / 12.0
+            bl = ((x ^ y) * 7) % 11 / 10.0
+            a = 0.25 + 0.75 * ((x + 2 * y) % 5) / 4.0 if alpha else 1.0
+            px += [r * (3.0 if is_float else 1.0), g, bl, a]
+    img.pixels = px
+    img.update()
+    return img
+
+
+def _texture_case(is_float, interpolation, extension):
+    def build(b):
+        img = _pattern_image("zs_tex_%s" % ("f" if is_float else "b"), 7, 5, is_float)
+        grid = b.node("GeometryNodeMeshGrid", inputs={"Size X": 2.6, "Size Y": 2.2, "Vertices X": 13, "Vertices Y": 11})
+        pos = b.node("GeometryNodeInputPosition")
+        tex = b.node("GeometryNodeImageTexture", interpolation=interpolation, extension=extension)
+        find_socket(tex.inputs, "Image").default_value = img
+        b.link(pos, "Position", tex, "Vector")
+        add = b.node("ShaderNodeVectorMath", operation="ADD")
+        b.link(tex, "Color", add, 0)
+        comb = b.node("ShaderNodeCombineXYZ")
+        b.link(tex, "Alpha", comb, "Z")
+        b.link(comb, "Vector", add, 1)
+        b.out(offset_vec(b, grid, "Mesh", add, "Vector"))
+    return build
+
+
+for _f in (False, True):
+    for _interp in ("Linear", "Closest", "Cubic"):
+        for _ext in ("REPEAT", "EXTEND", "CLIP", "MIRROR"):
+            case("zs_image_texture_%s_%s_%s" % ("float" if _f else "byte", _interp.lower(), _ext.lower()))(_texture_case(_f, _interp, _ext))
+
+
+@case("zs_image_texture_alpha_modes")
+def _(b):
+    join = b.node("GeometryNodeJoinGeometry")
+    for k, mode in enumerate(("STRAIGHT", "PREMUL", "CHANNEL_PACKED", "NONE")):
+        img = _pattern_image("zs_tex_alpha_%d" % k, 4, 3, False)
+        img.alpha_mode = mode
+        grid = b.node("GeometryNodeMeshGrid", inputs={"Size X": 1, "Size Y": 1, "Vertices X": 5, "Vertices Y": 4})
+        tr = b.node("GeometryNodeTransform", inputs={"Geometry": (grid, "Mesh"), "Translation": (k * 3, 0, 0)})
+        pos = b.node("GeometryNodeInputPosition")
+        tex = b.node("GeometryNodeImageTexture", interpolation="Closest")
+        find_socket(tex.inputs, "Image").default_value = img
+        b.link(pos, "Position", tex, "Vector")
+        add = b.node("ShaderNodeVectorMath", operation="ADD")
+        b.link(tex, "Color", add, 0)
+        comb = b.node("ShaderNodeCombineXYZ")
+        b.link(tex, "Alpha", comb, "Z")
+        b.link(comb, "Vector", add, 1)
+        b.link(offset_vec(b, tr, "Geometry", add, "Vector"), "Geometry", join, "Geometry")
+    b.out(join)
+
+
+@case("zs_image_info_sizes")
+def _(b):
+    join = b.node("GeometryNodeJoinGeometry")
+    for k, (w, h, alpha, is_float) in enumerate(((6, 3, False, False), (5, 2, True, False), (3, 4, True, True), (2, 2, False, True))):
+        img = bpy.data.images.new("zs_info_%d" % k, width=w, height=h, alpha=alpha, float_buffer=is_float)
+        info = b.node("GeometryNodeImageInfo")
+        find_socket(info.inputs, "Image").default_value = img
+        v = b.node("ShaderNodeCombineXYZ")
+        b.link(info, "Width", v, "X")
+        b.link(info, "Height", v, "Y")
+        b.link(info, "Has Alpha", v, "Z")
+        v2 = b.node("ShaderNodeCombineXYZ")
+        b.link(info, "Frame Count", v2, "X")
+        b.link(info, "FPS", v2, "Y")
+        add = b.node("ShaderNodeVectorMath", operation="ADD", inputs={1: (k * 10.0, 0, 0)})
+        b.link(v, "Vector", add, 0)
+        p1 = offset_vec(b, line(b, 1), "Mesh", add, "Vector")
+        b.link(p1, "Geometry", join, "Geometry")
+        add2 = b.node("ShaderNodeVectorMath", operation="ADD", inputs={1: (k * 10.0, 0, 5)})
+        b.link(v2, "Vector", add2, 0)
+        b.link(offset_vec(b, line(b, 1), "Mesh", add2, "Vector"), "Geometry", join, "Geometry")
+    b.out(join)

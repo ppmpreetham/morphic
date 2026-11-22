@@ -1,9 +1,13 @@
 import { BufferGeometry, Float32BufferAttribute } from "three"
 import { createEmptyGeoState, createPointsGeometry, ensureAttribute, fromThreeGeometry } from "../geo"
 import { createField, floatField } from "../fields"
-import { readInput, readLinkedValue, readStringValue, readVec3Field } from "../context"
+import { readInput, readVec3Field } from "../context"
 import type { BlenderNode, GeoState, Vec3 } from "../types"
 import { registerNode } from "./registry"
+import { readSocketString, stringValue } from "./zoneSupport"
+import { imageHasAlpha, sampledImage, sampleImage, type ImageExtension, type ImageInterpolation } from "../image"
+import { sceneImage } from "../scene"
+import type { FieldContext } from "../fields"
 import { registerSamplingFieldNodes } from "./samplingFieldNodes"
 
 export function registerSamplingNodes() {
@@ -12,41 +16,41 @@ export function registerSamplingNodes() {
   // Geometry sampling (Sample Index/Nearest/Surface/UV, Raycast, Proximity).
   registerSamplingFieldNodes(register)
 
-  register("IMAGE", (ctx, node) => {
-    const name = readImageName(ctx, node)
-    const result = createEmptyGeoState(node.name)
-    result.metadata.name = name
-    return result
-  })
+  register("IMAGE", (_ctx, node) => stringValue(typeof node.image === "string" ? node.image : ""))
 
+  // node_geo_image_info.cc: outputs keep their defaults (zero) without an image.
   register("IMAGE_INFO", (ctx, node, socketId) => {
-    const name = readImageName(ctx, node)
+    const image = sceneImage(ctx, readImageName(ctx, node))
     switch (socketId) {
       case "Width":
-        return floatField(0, `${name} width`)
+        return floatField(image?.width ?? 0)
       case "Height":
-        return floatField(0, `${name} height`)
+        return floatField(image?.height ?? 0)
       case "Has Alpha":
-        return floatField(1)
+        return createField("Has Alpha", "bool", () => (image ? imageHasAlpha(image) : false))
       case "Frame Count":
-        return floatField(1)
+        return floatField(image ? image.frame_count : 0)
       case "FPS":
-        return floatField(24)
+        return floatField(image ? image.fps : 0)
       default:
-        return floatField(4, "channels")
+        return floatField(0)
     }
   })
 
+  // node_geo_image_texture.cc: transparent black without an image.
   register("IMAGE_TEXTURE", (ctx, node, socketId) => {
-    const name = readImageName(ctx, node)
+    const payload = sceneImage(ctx, readImageName(ctx, node))
     const vectorField = readVec3Field(ctx, node, "Vector")
-    if (socketId === "Alpha") {
-      return createField(`${name} Alpha`, "float", () => 1)
+    const interpolation = String(node.interpolation ?? "Linear") as ImageInterpolation
+    const extension = String(node.extension ?? "REPEAT") as ImageExtension
+    const image = payload ? sampledImage(payload) : null
+    const sample = (index: number, context: FieldContext) => {
+      if (!image) return [0, 0, 0, 0]
+      const v = vectorField.evaluate(index, context)
+      return sampleImage(image, Math.fround(v[0]), Math.fround(v[1]), interpolation, extension)
     }
-    return createField(`${name} Color`, "vec3", (index, context) => {
-      void vectorField.evaluate(index, context)
-      return [0.5, 0.5, 0.5] as Vec3
-    })
+    if (socketId === "Alpha") return createField("Image Alpha", "float", (i, c) => sample(i, c)[3])
+    return createField("Image Color", "vec3", (i, c) => sample(i, c).slice(0, 3) as Vec3)
   })
 
   register(["IMPORT_OBJ", "IMPORT_PLY", "IMPORT_STL"], (ctx, node) => {
@@ -75,12 +79,8 @@ export function registerSamplingNodes() {
     return points
   })
 
-  register(["IMPORT_TEXT"], (ctx, node) => {
-    const text = readImportSource(ctx, node)
-    const result = createEmptyGeoState(node.name)
-    result.metadata.name = text.slice(0, 256)
-    return result
-  })
+  // The browser can't read files: Import Text outputs an empty string, like Blender for a missing file.
+  register(["IMPORT_TEXT"], () => stringValue(""))
 
   register(["IMPORT_VDB"], (_ctx, node) => {
     const result = createEmptyGeoState(`${node.name} VDB`)
@@ -89,11 +89,7 @@ export function registerSamplingNodes() {
 }
 
 function readImageName(ctx: Parameters<Parameters<typeof registerNode>[1]>[0], node: BlenderNode) {
-  const linked = readLinkedValue(ctx, readInput(node, "Image"))
-  if (linked && typeof linked === "object" && "label" in linked) {
-    return String(linked.label)
-  }
-  return readStringValue(ctx, node, "Image")
+  return readSocketString(ctx, readInput(node, "Image"))
 }
 
 function readImportSource(ctx: Parameters<Parameters<typeof registerNode>[1]>[0], node: BlenderNode) {

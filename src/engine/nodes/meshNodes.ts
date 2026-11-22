@@ -4,7 +4,7 @@
  * registered from registerMeshOpsNodes() and registerElementNodes().
  */
 import { foreachRealGeometry, realizeInstancesBlender } from "../componentOps"
-import { cloneGeoState, createCurveGeometry } from "../geo"
+import { createCurveGeometry } from "../geo"
 import { boolField, createField, floatField, namedAttributeField, positionField, type Field } from "../fields"
 import {
   emptyFieldContext,
@@ -13,7 +13,6 @@ import {
   readGeometry,
   readInput,
   readLinkedValue,
-  readStringValue,
   type NodeContext,
 } from "../context"
 import { getAdjacency } from "../topology"
@@ -23,6 +22,7 @@ import type { BlenderNode, DomainName, GeoState, Vec3 } from "../types"
 import { registerNode } from "./registry"
 import { registerMeshOpsNodes } from "./meshOpsNodes"
 import { registerElementNodes } from "./elementNodes"
+import { uvPackExecutor, uvTangentExecutor } from "./uvNodes"
 import { boolIn, floatIn, hasInput, vec3In } from "./inputDefaults"
 import { dualMeshExact } from "../meshDual"
 import { flipFacesBlender, scaleElementsBlender, splitEdgesBlender } from "../meshEdit"
@@ -34,15 +34,6 @@ type AnyField = Field<boolean | number | Vec3>
 function pointAt(positions: { data: ArrayLike<number> } | undefined, index: number): Vec3 {
   if (!positions) return [0, 0, 0]
   return [Number(positions.data[index * 3] ?? 0), Number(positions.data[index * 3 + 1] ?? 0), Number(positions.data[index * 3 + 2] ?? 0)]
-}
-
-function findUvAttribute(state: GeoState, uvMap: string) {
-  for (const candidate of [uvMap, "uv_map", "UVMap", "uv"]) {
-    if (!candidate) continue
-    const found = state.domains.corner.attributes[candidate]
-    if (found) return found
-  }
-  return null
 }
 
 function readNextVertexField(ctx: NodeContext, node: BlenderNode): AnyField {
@@ -171,39 +162,9 @@ export function registerMeshNodes() {
     })
   })
 
-  register("UV_TANGENT", () => createField("UV Tangent", "vec3", () => [1, 0, 0] as Vec3))
+  register("UV_TANGENT", (ctx, node) => uvTangentExecutor(ctx, node))
 
-  register("UV_PACK_ISLANDS", (ctx, node) => {
-    const mesh = readGeometry(ctx, node, "Mesh")
-    const uvMap = readStringValue(ctx, node, "UV Map")
-    const packed = cloneGeoState(mesh)
-    const uvAttribute = findUvAttribute(packed, uvMap)
-    if (!uvAttribute || uvAttribute.itemSize < 2) {
-      return packed
-    }
-
-    let minU = Infinity
-    let maxU = -Infinity
-    let minV = Infinity
-    let maxV = -Infinity
-    const cornerCount = packed.domains.corner.count
-    for (let index = 0; index < cornerCount; index += 1) {
-      const base = index * uvAttribute.itemSize
-      const u = Number(uvAttribute.data[base] ?? 0)
-      const v = Number(uvAttribute.data[base + 1] ?? 0)
-      minU = Math.min(minU, u)
-      maxU = Math.max(maxU, u)
-      minV = Math.min(minV, v)
-      maxV = Math.max(maxV, v)
-    }
-    const span = Math.max(maxU - minU, maxV - minV, 1e-5)
-    for (let index = 0; index < cornerCount; index += 1) {
-      const base = index * uvAttribute.itemSize
-      uvAttribute.data[base] = (Number(uvAttribute.data[base] ?? 0) - minU) / span
-      uvAttribute.data[base + 1] = (Number(uvAttribute.data[base + 1] ?? 0) - minV) / span
-    }
-    return packed
-  })
+  register("UV_PACK_ISLANDS", (ctx, node) => uvPackExecutor(ctx, node))
 
   register("EDGE_PATHS_TO_SELECTION", (ctx, node) => {
     const paths = readNextVertexField(ctx, node)

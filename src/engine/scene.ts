@@ -20,6 +20,7 @@ import { Matrix4 } from "three"
 import { createEmptyGeoState, createInstanceGeometry } from "./geo"
 import { buildMesh } from "./mesh"
 import type { NodeContext } from "./context"
+import type { SceneImagePayload } from "./image"
 import type { BlenderNodeTree, GeoState } from "./types"
 import { createSceneObjectValue, type SceneObjectValue } from "./values"
 
@@ -87,6 +88,14 @@ export interface SceneDescriptor {
   pixel_aspect_y?: number
   objects: Record<string, SceneObjectPayload>
   collections: Record<string, SceneCollectionPayload>
+  /** Images by name (Image Info / Image Texture); see src/engine/image.ts. */
+  images?: Record<string, SceneImagePayload>
+}
+
+/** The named image of the scene descriptor, or null. */
+export function sceneImage(ctx: NodeContext, name: string | null | undefined): SceneImagePayload | null {
+  if (!name) return null
+  return getScene(ctx)?.images?.[name] ?? null
 }
 
 /** Scene object value enriched with the descriptor payload (camera/bones). */

@@ -16,13 +16,19 @@
      "name": "Geometry",
      "identifier": "Socket_1",
      "in_out": "OUTPUT",
-     "socket_type": "NodeSocketGeometry"
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false,
+     "description": ""
     },
     {
      "name": "Geometry",
      "identifier": "Socket_0",
      "in_out": "INPUT",
-     "socket_type": "NodeSocketGeometry"
+     "socket_type": "NodeSocketGeometry",
+     "default_input": "VALUE",
+     "hide_value": false,
+     "description": ""
     }
    ],
    "nodes": [

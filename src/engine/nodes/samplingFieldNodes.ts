@@ -13,7 +13,6 @@ import { fieldKindOf, isIntegerType, normalizeDataType, zeroOf, type AttrDataTyp
 import { getMeshMaps } from "../domainAdapt"
 import { roundHalfAway } from "../domainAdapt"
 import {
-  distSq,
   meshTris,
   nearestEdge,
   nearestPoint,
@@ -21,10 +20,21 @@ import {
   nearestTriCorner,
   raycastMesh,
   triangleWeights,
-  vertPos,
 } from "../surfaceSample"
 import type { BlenderNode, DomainName, GeoState, Vec3 } from "../types"
 import { registerNode } from "./registry"
+import {
+  bvhFromEdges,
+  bvhFromTris,
+  bvhFromVerts,
+  edgesNearestCallback,
+  float3Positions,
+  newNearest,
+  trisNearestCallback,
+  type BVHNearest,
+  type BVHNearestCallback,
+  type BVHTree,
+} from "../blender/bvh"
 import { readTypedField } from "./attributeNodes"
 
 type Register = typeof registerNode
@@ -70,6 +80,59 @@ function mix3(values: FieldScalar[], w: Vec3, kind: "float" | "bool" | "vec3", i
   return isInt ? roundHalfAway(sum) : sum
 }
 
+/** Per-geometry BVH trees (Mesh::bvh_verts / bvh_edges / bvh_corner_tris, PointCloud::bvh_tree). */
+interface BvhCache {
+  positions: Float32Array
+  trees: Partial<Record<"verts" | "edges" | "tris", { tree: BVHTree | null; callback: BVHNearestCallback | null }>>
+}
+const bvhCache = new WeakMap<GeoState, BvhCache>()
+
+function bvhData(state: GeoState): BvhCache {
+  let data = bvhCache.get(state)
+  if (!data) {
+    const count = state.domains.point.count
+    data = { positions: float3Positions(state.domains.point.attributes.position?.data, count), trees: {} }
+    bvhCache.set(state, data)
+  }
+  return data
+}
+
+function bvhTree(state: GeoState, type: "verts" | "edges" | "tris") {
+  const data = bvhData(state)
+  let entry = data.trees[type]
+  if (!entry) {
+    const { positions } = data
+    if (type === "verts") {
+      entry = { tree: bvhFromVerts(positions, state.domains.point.count), callback: null }
+    } else if (type === "edges") {
+      const maps = getMeshMaps(state)
+      entry = maps
+        ? { tree: bvhFromEdges(positions, maps.edgeVerts, maps.edgeCount), callback: edgesNearestCallback(positions, maps.edgeVerts) }
+        : { tree: null, callback: null }
+    } else {
+      const maps = getMeshMaps(state)
+      const tris = meshTris(state).tris
+      const triVerts = new Int32Array(tris.length * 3)
+      if (maps) {
+        for (let t = 0; t < tris.length; t += 1) {
+          for (let k = 0; k < 3; k += 1) triVerts[t * 3 + k] = maps.cornerVert[tris[t][k]]
+        }
+      }
+      entry = { tree: maps ? bvhFromTris(positions, triVerts, tris.length) : null, callback: trisNearestCallback(positions, triVerts) }
+    }
+    data.trees[type] = entry
+  }
+  return entry
+}
+
+/** BLI_bvhtree_find_nearest on the geometry's cached tree; index -1 when there is no tree. */
+function bvhNearest(state: GeoState, type: "verts" | "edges" | "tris", p: Vec3): BVHNearest {
+  const nearest = newNearest()
+  const { tree, callback } = bvhTree(state, type)
+  if (tree) tree.findNearest(p, nearest, callback)
+  return nearest
+}
+
 function firstMesh(geometry: GeoState) {
   return geometryComponents(geometry).find((c) => c.kind === "mesh" && c.domains.point.count > 0) ?? null
 }
@@ -111,19 +174,24 @@ export function registerSamplingFieldNodes(register: Register) {
     return createField(`Sample Nearest (${node.name})`, "float", (index, context) => {
       if (!source) return 0
       const p = position.evaluate(index, context)
-      if (source.kind === "points" || domain === "point") return nearestPoint(source, p)?.index ?? 0
-      if (domain === "edge") return nearestEdge(source, p)?.index ?? 0
-      const hit = nearestTri(source, p)
-      if (!hit) return 0
-      const face = meshTris(source).triFaces[hit.index]
+      if (source.kind === "points" || domain === "point") return bvhNearest(source, "verts", p).index
+      if (domain === "edge") return bvhNearest(source, "edges", p).index
+      const tri = bvhNearest(source, "tris", p).index
+      if (tri < 0) return 0
+      const face = meshTris(source).triFaces[tri]
       if (domain === "face") return face
-      // Corner: the corner of the nearest face whose vertex is closest.
+      // Corner: the closest corner of the closest face (get_closest_mesh_corners).
       const maps = getMeshMaps(source)!
-      const positions = source.domains.point.attributes.position?.data
-      let best = maps.faceStart[face]
-      let bestD = Infinity
+      const positions = bvhData(source).positions
+      const q = [Math.fround(p[0]), Math.fround(p[1]), Math.fround(p[2])]
+      let best = 0
+      let bestD = 3.4028234663852886e38
       for (let c = maps.faceStart[face]; c < maps.faceStart[face + 1]; c += 1) {
-        const d = distSq(p, vertPos(positions, maps.cornerVert[c]))
+        const v = maps.cornerVert[c] * 3
+        const dx = Math.fround(q[0] - positions[v])
+        const dy = Math.fround(q[1] - positions[v + 1])
+        const dz = Math.fround(q[2] - positions[v + 2])
+        const d = Math.fround(Math.fround(Math.fround(dx * dx) + Math.fround(dy * dy)) + Math.fround(dz * dz))
         if (d < bestD) {
           bestD = d
           best = c

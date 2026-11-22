@@ -920,9 +920,11 @@ def _face_neighbors(b):
 
 
 def _face_planar(b):
+    # A per-face threshold is stored directly: inside other fields Blender 5.1 reads the
+    # threshold array after its FieldEvaluator is gone (use-after-free), giving garbage.
     n = b.node("GeometryNodeInputMeshFaceIsPlanar", inputs={"Threshold": 0.05})
     n2 = b.node("GeometryNodeInputMeshFaceIsPlanar", inputs={"Threshold": m(b, "MULTIPLY", index(b), 0.02)})
-    return [("a", "FACE", "BOOLEAN", (n, "Planar")), ("b", "FACE", "INT", weighted(b, (n2, "Planar"), "FLOAT")), ("p", "POINT", "BOOLEAN", (n, "Planar"))]
+    return [("a", "FACE", "BOOLEAN", (n, "Planar")), ("b", "FACE", "BOOLEAN", (n2, "Planar")), ("p", "POINT", "BOOLEAN", (n, "Planar"))]
 
 
 def _mesh_island(b):

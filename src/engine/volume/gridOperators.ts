@@ -322,7 +322,7 @@ export function gridOperator(ctx: NodeContext, node: BlenderNode, socketId: stri
       return valid ? copyGrid(grid, { tree: grid.tree, transform: matrix }) : grid
     }
     default:
-      // Grid Advect (tools::VolumeAdvection) is not ported; the grid passes through.
+      // Unknown operator: the grid passes through (Grid Advect lives in volume/advect.ts).
       return grid
   }
 }

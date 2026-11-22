@@ -23,7 +23,7 @@ export function registerAllNodes() {
   }
   registered = true
 
-  // Grease pencil, image and layer-selection nodes (owned by ioNodes) replace older entries.
+  // Grease pencil and layer-selection nodes (owned by ioNodes) replace older entries.
   registerIoOverrides()
   registerMathNodes()
   registerTextureNodes()

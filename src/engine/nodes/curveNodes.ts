@@ -6,7 +6,7 @@ import {
   readAttributeValue,
   readNamedAttribute,
 } from "../geo"
-import { createField, floatField, vec3Field, type Field, type FieldContext } from "../fields"
+import { createField, floatField, namedAttributeField, vec3Field, type Field, type FieldContext } from "../fields"
 import {
   emptyFieldContext,
   evaluateFieldArray,
@@ -68,6 +68,7 @@ import type { BlenderNode, CurveType, GeoState, Vec3 } from "../types"
 import { registerNode } from "./registry"
 import { meshNormalField } from "../builtinFields"
 import { cachedKeyed } from "./cached"
+import { interpolateCurves, normalizeF3 } from "../curveInterpolate"
 
 type AnyField = Field<boolean | number | Vec3>
 
@@ -659,9 +660,9 @@ export function registerCurveNodes() {
     const handles = curvePointField(`Handle ${side}`, "vec3", (state) => {
       const out: Vec3[] = []
       const attribute = state.domains.point.attributes[`handle_${side}`]
-      const positions = state.domains.point.attributes.position
+      // Blender: lookup_or_default(handle_*, Point, {0, 0, 0}).
       for (let i = 0; i < state.domains.point.count; i += 1) {
-        out.push((attribute ? readItem(attribute, i) : readItem(positions, i)) as Vec3)
+        out.push((attribute ? readItem(attribute, i) : [0, 0, 0]) as Vec3)
       }
       // auto / vector handles are derived data
       ;(state.curves ?? []).forEach((spline, s) => {
@@ -760,17 +761,29 @@ export function registerCurveNodes() {
   register("OFFSET_POINT_IN_CURVE", (ctx, node, socketId) => {
     const pointIndexField = isLinked(node, "Point Index") ? readFloatField(ctx, node, "Point Index") : null
     const offsetField = readFloatField(ctx, node, "Offset")
+    // node_geo_offset_point_in_curve.cc: ControlPointNeighborFieldInput / OffsetValidFieldInput.
     const compute = (index: number, context: FieldContext) => {
       const state = context.state
-      if (!state || state.kind !== "curve") return { valid: false, index: 0 }
-      const point = pointIndexField ? Math.round(Number(pointIndexField.evaluate(index, context))) : index
-      if (point < 0 || point >= state.domains.point.count) return { valid: false, index: 0 }
-      const spline = state.curves![pointToCurveMap(state)[point]]
+      if (!state || state.kind !== "curve" || state.domains.point.count === 0) return { valid: false, index: 0 }
+      const total = state.domains.point.count
+      const requested = pointIndexField ? Math.round(Number(pointIndexField.evaluate(index, context))) : index
       const offset = Math.round(Number(offsetField.evaluate(index, context)))
-      const local = point - spline.start + offset
-      if (spline.cyclic) return { valid: true, index: spline.start + (((local % spline.count) + spline.count) % spline.count) }
-      if (local < 0 || local >= spline.count) return { valid: false, index: point }
-      return { valid: true, index: spline.start + local }
+      const map = pointToCurveMap(state)
+      // Point Index output: the input point is clamped; non-cyclic results clamp to all points.
+      const point = Math.min(Math.max(requested, 0), total - 1)
+      const spline = state.curves![map[point]]
+      const shifted = point + offset
+      const resultIndex = spline.cyclic
+        ? spline.start + ((((shifted - spline.start) % spline.count) + spline.count) % spline.count)
+        : Math.min(Math.max(shifted, 0), total - 1)
+      // Is Valid Offset uses the unclamped input point.
+      let valid = false
+      if (requested >= 0 && requested < total) {
+        const own = state.curves![map[requested]]
+        const target = requested + offset
+        valid = own.cyclic || (target >= own.start && target < own.start + own.count)
+      }
+      return { valid, index: resultIndex }
     }
     if (socketId === "Is Valid Offset") return createField("Offset Valid", "bool", (i, c) => compute(i, c).valid)
     return createField("Offset Point Index", "float", (i, c) => compute(i, c).index)
@@ -805,11 +818,31 @@ export function registerCurveNodes() {
     }),
   )
 
-  register("INTERPOLATE_CURVES", (ctx, node) => {
-    const guides = readGeometry(ctx, node, "Guide Curves")
-    const curves = readGeometry(ctx, node, "Curves")
-    if (guides.kind !== "curve" || curves.kind !== "curve") return curves
-    return cloneGeoState(curves)
+  register("INTERPOLATE_CURVES", (ctx, node, socketId) => {
+    const anon = (name: string) => `__anon:${ctx.treeStack.join("/")}/${node.name}:${name}`
+    if (socketId === "Closest Index") return namedAttributeField(anon("Closest Index"), floatField(0))
+    if (socketId === "Closest Weight") return namedAttributeField(anon("Closest Weight"), floatField(0))
+    const components = (state: GeoState) => (state.metadata.componentShell ? state.references.map((r) => r.geometry) : [state])
+    const guides = components(readGeometry(ctx, node, "Guide Curves")).find((c) => c.kind === "curve")
+    if (!guides || !(guides.curves ?? []).length) return createEmptyGeoState(node.name)
+    // Blender uses the point cloud component, else the mesh component.
+    const pointComponents = components(readGeometry(ctx, node, "Points"))
+    const points = pointComponents.find((c) => c.kind === "points") ?? pointComponents.find((c) => c.kind === "mesh")
+    if (!points) return createEmptyGeoState(node.name)
+    const pointCount = points.domains.point.count
+    const toInt = (v: number) => Math.trunc(Number(v)) | 0
+    return interpolateCurves({
+      label: node.name,
+      guides,
+      guidesUp: evaluateOnCurves(readVec3Field(ctx, node, "Guide Up"), guides).map((v) => normalizeF3(v as Vec3)),
+      guideGroups: evaluateOnCurves(readFloatField(ctx, node, "Guide Group ID"), guides).map(toInt),
+      points,
+      pointsUp: evaluateFieldArray(readVec3Field(ctx, node, "Point Up"), pointCount, points, "point").map((v) => normalizeF3(v as Vec3)),
+      pointGroups: evaluateFieldArray(readFloatField(ctx, node, "Point Group ID"), pointCount, points, "point").map(toInt),
+      maxNeighbors: Math.max(1, toInt(Number(readFloatField(ctx, node, "Max Neighbors").evaluate(0, emptyFieldContext())))),
+      indexAttribute: anon("Closest Index"),
+      weightAttribute: anon("Closest Weight"),
+    })
   })
 
   register("DEFORM_CURVES_ON_SURFACE", (ctx, node) => cloneGeoState(readGeometry(ctx, node, "Curves")))

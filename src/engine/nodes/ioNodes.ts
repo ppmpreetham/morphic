@@ -731,17 +731,7 @@ function registerGreasePencilNodes() {
   register("INPUT_NAMED_LAYER_SELECTION", () => singleBool(false))
 }
 
-// ---------------------------------------------------------------------------
-// Images: the browser has no image data unless ExecutionOptions provide it. Image Texture and
-// Image Info output Blender's defaults when the image is missing.
-// ---------------------------------------------------------------------------
-
-function registerImageNodes() {
-  const register = registerNode
-  register("IMAGE", (_ctx, node) => stringValue(String(node.image ?? "")))
-  register("IMAGE_INFO", (_ctx, node, socketId) => outputDefault(outputSocketOf(node, socketId), node.name))
-  register("IMAGE_TEXTURE", (_ctx, node, socketId) => outputDefault(outputSocketOf(node, socketId), node.name))
-}
+// Image, Image Info and Image Texture live in samplingNodes.ts (scene images, src/engine/image.ts).
 
 /**
  * Registrations that must win over other family modules (the registry is first-wins), called
@@ -749,7 +739,6 @@ function registerImageNodes() {
  */
 export function registerIoOverrides() {
   registerGreasePencilNodes()
-  registerImageNodes()
 }
 
 export function registerIoNodes() {

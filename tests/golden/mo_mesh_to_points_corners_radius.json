@@ -17,7 +17,8 @@
      "in_out": "OUTPUT",
      "socket_type": "NodeSocketGeometry",
      "default_input": "VALUE",
-     "hide_value": false
+     "hide_value": false,
+     "description": ""
     },
     {
      "name": "Geometry",
@@ -25,7 +26,8 @@
      "in_out": "INPUT",
      "socket_type": "NodeSocketGeometry",
      "default_input": "VALUE",
-     "hide_value": false
+     "hide_value": false,
+     "description": ""
     }
    ],
    "nodes": [

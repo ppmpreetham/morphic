@@ -142,6 +142,7 @@ import {
   type SceneObjectValue,
 } from "./values"
 import { getNodeExecutor } from "./nodes/registry"
+import { attributeField } from "./attributeAccess"
 import { normalizeTree } from "./normalize"
 import { distributePointsOnFacesBlender, faceNormals, facesOf, positionsOf, vertexNormals } from "./meshOps"
 import { extrudeEdges, extrudeFaceRegions, extrudeFacesIndividual, extrudeVertices } from "./meshExtrude"
@@ -838,10 +839,23 @@ function primitiveFillType(node: BlenderNode): ConeFillType {
   return fill === "NONE" || fill === "TRIANGLE_FAN" ? fill : "NGON"
 }
 
+/**
+ * Anonymous corner attribute holding a primitive's "UV Map" output, or undefined when the
+ * output is unused (Blender's get_output_anonymous_attribute_id_if_needed).
+ */
+function primitiveUvName(ctx: RuntimeContext, node: BlenderNode, force = false) {
+  const output = node.outputs.find((socket) => socket.identifier === "UV Map" || socket.name === "UV Map")
+  if (!output) return undefined
+  if (!force && Array.isArray(output.links) && output.links.length === 0) return undefined
+  return `__anon:${ctx.treeStack.join("/")}/${node.name}:uv_map`
+}
+
 function executePrimitive(ctx: RuntimeContext, node: BlenderNode, socketId = "Mesh"): RuntimeValue {
   if (socketId === "UV Map") {
-    return namedAttributeField("uv_map", vec3Field([0, 0, 0]))
+    const name = primitiveUvName(ctx, node, true)
+    return name ? attributeField(name, "FLOAT_VECTOR", "UV Map") : vec3Field([0, 0, 0])
   }
+  const uvName = primitiveUvName(ctx, node)
   if (socketId === "Top" || socketId === "Bottom" || socketId === "Side") {
     return namedAttributeField(`__${node.name}_${socketId.toLowerCase()}`, boolField(false))
   }
@@ -861,6 +875,7 @@ function executePrimitive(ctx: RuntimeContext, node: BlenderNode, socketId = "Me
         Math.round(primitiveNumber(ctx, node, "Vertices X", 2)),
         Math.round(primitiveNumber(ctx, node, "Vertices Y", 2)),
         Math.round(primitiveNumber(ctx, node, "Vertices Z", 2)),
+        uvName,
       )
     }
     case "MESH_PRIMITIVE_GRID":
@@ -870,24 +885,27 @@ function executePrimitive(ctx: RuntimeContext, node: BlenderNode, socketId = "Me
         Math.round(primitiveNumber(ctx, node, "Vertices Y", 3)),
         primitiveNumber(ctx, node, "Size X", 1),
         primitiveNumber(ctx, node, "Size Y", 1),
+        uvName,
       )
     case "MESH_PRIMITIVE_UV_SPHERE": {
       const segments = Math.round(primitiveNumber(ctx, node, "Segments", 32))
       const rings = Math.round(primitiveNumber(ctx, node, "Rings", 16))
       if (segments < 3 || rings < 2) return createEmptyGeoState(label)
-      return createUvSphereMesh(label, primitiveNumber(ctx, node, "Radius", 1), segments, rings)
+      return createUvSphereMesh(label, primitiveNumber(ctx, node, "Radius", 1), segments, rings, uvName)
     }
     case "MESH_PRIMITIVE_ICO_SPHERE": {
       const subdivisions = Math.min(10, Math.round(primitiveNumber(ctx, node, "Subdivisions", 1)))
       if (subdivisions < 1) return createEmptyGeoState(label)
-      return createIcoSphereMesh(label, primitiveNumber(ctx, node, "Radius", 1), subdivisions)
+      return createIcoSphereMesh(label, primitiveNumber(ctx, node, "Radius", 1), subdivisions, uvName)
     }
     case "MESH_PRIMITIVE_CYLINDER":
     case "MESH_PRIMITIVE_CONE": {
       const isCone = node.type === "MESH_PRIMITIVE_CONE"
       const vertices = Math.round(primitiveNumber(ctx, node, "Vertices", 32))
       const sideSegments = Math.round(primitiveNumber(ctx, node, "Side Segments", 1))
-      const fillSegments = Math.round(primitiveNumber(ctx, node, "Fill Segments", 1))
+      // Blender ignores Fill Segments without a fill.
+      const fillSegments =
+        primitiveFillType(node) === "NONE" ? 1 : Math.round(primitiveNumber(ctx, node, "Fill Segments", 1))
       if (vertices < 3 || sideSegments < 1 || fillSegments < 1) return createEmptyGeoState(label)
       const radius = isCone ? 0 : primitiveNumber(ctx, node, "Radius", 1)
       const radiusTop = isCone ? Math.max(0, primitiveNumber(ctx, node, "Radius Top", 0)) : radius
@@ -902,6 +920,7 @@ function executePrimitive(ctx: RuntimeContext, node: BlenderNode, socketId = "Me
         sideSegments,
         fillSegments,
         primitiveFillType(node),
+        uvName,
       )
       if (isCone) {
         // Blender translates cones so their base sits on the origin.

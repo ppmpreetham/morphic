@@ -8,7 +8,6 @@ import {
   componentIsEmpty,
   foreachRealGeometry,
   meshMaterials,
-  realizeInstancesBlender,
   setMeshMaterials,
   splitGeometry,
 } from "../componentOps"
@@ -26,8 +25,12 @@ import {
 import type { GeoState, Vec3 } from "../types"
 import { registerNode } from "./registry"
 import { createStringField } from "../values"
-import { meshBoolean, type BooleanOperation, type BooleanSolver } from "../meshBoolean"
-import { unwrapUVs } from "../uvUnwrap"
+import { meshBoolean, mesh2Operands, type BooleanOperand, type BooleanOperation, type BooleanSolver } from "../meshBoolean"
+import { boolField, namedAttributeField } from "../fields"
+
+/** Edge attribute carrying the Mesh Boolean "Intersecting Edges" output. */
+const BOOLEAN_ISECT = "__boolean_intersecting_edges"
+import { uvUnwrapExecutor } from "./uvNodes"
 import { subdivideMeshBlender } from "../meshSubdiv"
 import { triangulateBlender, type NgonMethod, type QuadMethod } from "../meshTriangulate"
 import { convexHullFromPoints, mergeByDistanceBlender, mergePointCloudByDistance } from "../meshTopo"
@@ -295,41 +298,26 @@ export function registerMeshOpsNodes() {
     })
   })
 
-  register("UV_UNWRAP", (ctx, node) => {
-    const selectionField = boolIn(ctx, node, "Selection", true)
-    const seamField = boolIn(ctx, node, "Seam", false)
-    const cache = new WeakMap<GeoState, Float32Array>()
-    return createField("UV Unwrap", "vec3", (index, context) => {
-      const state = context.state
-      if (!state || state.kind !== "mesh" || !state.topology) return [0, 0, 0] as Vec3
-      let uv = cache.get(state)
-      if (!uv) {
-        const faces = evaluateFieldArray(selectionField, state.domains.face.count, state, "face").map(Boolean)
-        const seams = evaluateFieldArray(seamField, state.domains.edge.count, state, "edge").map(Boolean)
-        uv = unwrapUVs(state, faces, seams)
-        cache.set(state, uv)
-      }
-      if (context.domain === "corner") return [uv[index * 3], uv[index * 3 + 1], 0] as Vec3
-      const proxy = { ...state, domains: { ...state.domains, corner: { count: state.domains.corner.count, attributes: { __uv: { name: "__uv", kind: "vec3" as const, itemSize: 3, data: uv } } } } }
-      const value = sampleAttribute(proxy, "corner", "__uv", context.domain, index)
-      return (Array.isArray(value) ? [value[0], value[1], 0] : [0, 0, 0]) as Vec3
-    })
-  })
+  register("UV_UNWRAP", (ctx, node) => uvUnwrapExecutor(ctx, node))
 
-  register("MESH_BOOLEAN", (ctx, node) => {
+  register("MESH_BOOLEAN", (ctx, node, socketId) => {
+    // node_geo_boolean.cc: "Mesh 1" contributes its mesh component only; every geometry of the
+    // "Mesh 2" multi-input contributes its mesh and each top-level instance's mesh separately.
+    if (socketId === "Intersecting Edges") return namedAttributeField(BOOLEAN_ISECT, boolField(false))
     const operation = String(node.operation ?? "DIFFERENCE").toUpperCase() as BooleanOperation
     const solver = String(node.solver ?? "FLOAT").toUpperCase() as BooleanSolver
-    const meshesOf = (name: string) =>
-      readLinkedGeometries(ctx, node, name).map((geometry) => realizeInstancesBlender(geometry)).flatMap((geometry) => {
-        const mesh = splitGeometry(geometry).mesh
-        return mesh ? [mesh] : []
-      })
-    const first = operation === "DIFFERENCE" ? meshesOf("Mesh 1") : []
-    const inputs = [...first, ...meshesOf("Mesh 2")]
+    const first: BooleanOperand[] = []
+    if (operation === "DIFFERENCE") {
+      const mesh = splitGeometry(readGeometry(ctx, node, "Mesh 1")).mesh
+      if (mesh) first.push({ mesh })
+    }
+    const inputs = [...first, ...readLinkedGeometries(ctx, node, "Mesh 2").flatMap(mesh2Operands)]
     if (inputs.length === 0) return createEmptyGeoState(node.name)
+    const exact = solver === "EXACT"
     return meshBoolean(inputs, operation, solver, {
-      selfIntersection: boolIn(ctx, node, "Self Intersection", false).evaluate(0, { state: null, domain: "point" }),
-      holeTolerant: boolIn(ctx, node, "Hole Tolerant", false).evaluate(0, { state: null, domain: "point" }),
+      selfIntersection: exact && boolIn(ctx, node, "Self Intersection", false).evaluate(0, { state: null, domain: "point" }),
+      holeTolerant: exact && boolIn(ctx, node, "Hole Tolerant", false).evaluate(0, { state: null, domain: "point" }),
+      isectName: solver === "FLOAT" ? undefined : BOOLEAN_ISECT,
     })
   })
 

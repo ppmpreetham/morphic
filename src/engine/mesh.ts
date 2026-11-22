@@ -10,6 +10,9 @@
 import { ShapeUtils, Vector2 } from "three"
 import { attributeItemSize, createEmptyGeoState, ensureAttribute } from "./geo"
 import { transformVolumeGrid } from "./volume/volumeGeometry"
+import { icoSpherePositioner } from "./blender/icoSpherePositions"
+import { icoCoordIn, icoSphereTopology } from "./blender/icoSphereTopology"
+import { coneUvs, cuboidUvs, gridUvs, icoLatticeUv, uvSphereUvs } from "./primitiveUvs"
 import {
   DOMAIN_ORDER,
   type AttributeBuffer,
@@ -255,6 +258,7 @@ export function createGridMesh(
   vertsY: number,
   sizeX: number,
   sizeY: number,
+  uvName?: string,
 ): GeoState {
   if (vertsX < 1 || vertsY < 1) {
     return createEmptyGeoState(label)
@@ -324,13 +328,7 @@ export function createGridMesh(
     faceSizes: new Array(faceCount).fill(4),
   })
   setSharpFaces(state, true)
-  addUvMap(state, (corner) => {
-    const vert = cornerVerts[corner]
-    return [
-      sizeX === 0 ? 0 : (positions[vert * 3] + sizeX * 0.5) / sizeX,
-      sizeY === 0 ? 0 : (positions[vert * 3 + 1] + sizeY * 0.5) / sizeY,
-    ]
-  })
+  if (uvName && faceCount > 0) addUvMap(state, uvName, gridUvs(positions, cornerVerts, sizeX, sizeY))
   return state
 }
 
@@ -340,6 +338,7 @@ export function createCubeMesh(
   vertsX: number,
   vertsY: number,
   vertsZ: number,
+  uvName?: string,
 ): GeoState {
   if (vertsX < 1 || vertsY < 1 || vertsZ < 1) {
     return createEmptyGeoState(label)
@@ -359,20 +358,20 @@ export function createCubeMesh(
   }
   if (dimensions === 2) {
     if (vertsZ === 1) {
-      return createGridMesh(label, vertsX, vertsY, size[0], size[1])
+      return createGridMesh(label, vertsX, vertsY, size[0], size[1], uvName)
     }
     if (vertsY === 1) {
       // XZ plane: grid rotated +90deg about X  (y -> z, z -> -y)
-      const grid = createGridMesh(label, vertsX, vertsZ, size[0], size[2])
+      const grid = createGridMesh(label, vertsX, vertsZ, size[0], size[2], uvName)
       transformPositions(grid, ([x, y, z]) => [x, -z, y])
       return grid
     }
     // YZ plane: grid(z, y) rotated +90deg about Y  (x -> -z, z -> x)
-    const grid = createGridMesh(label, vertsZ, vertsY, size[2], size[1])
+    const grid = createGridMesh(label, vertsZ, vertsY, size[2], size[1], uvName)
     transformPositions(grid, ([x, y, z]) => [z, y, -x])
     return grid
   }
-  return createCuboidMesh(label, size, vertsX, vertsY, vertsZ)
+  return createCuboidMesh(label, size, vertsX, vertsY, vertsZ, uvName)
 }
 
 function transformPositions(state: GeoState, fn: (p: Vec3) => Vec3) {
@@ -386,7 +385,7 @@ function transformPositions(state: GeoState, fn: (p: Vec3) => Vec3) {
   refreshTriangulation(state)
 }
 
-function createCuboidMesh(label: string, size: Vec3, vx: number, vy: number, vz: number) {
+function createCuboidMesh(label: string, size: Vec3, vx: number, vy: number, vz: number, uvName?: string) {
   const ex = vx - 1
   const ey = vy - 1
   const ez = vz - 1
@@ -553,6 +552,7 @@ function createCuboidMesh(label: string, size: Vec3, vx: number, vy: number, vz:
     faceSizes: new Array(faceCount).fill(4),
   })
   setSharpFaces(state, true)
+  if (uvName) addUvMap(state, uvName, cuboidUvs(ex, ey, ez))
   return state
 }
 
@@ -567,6 +567,7 @@ export function createCylinderOrConeMesh(
   sideSegments: number,
   fillSegments: number,
   fillType: ConeFillType,
+  uvName?: string,
 ): GeoState {
   const height = 0.5 * depth
   const topIsPoint = radiusTop === 0
@@ -724,30 +725,51 @@ export function createCylinderOrConeMesh(
 
   const state = buildMesh(label, { positions, edges, cornerVerts, cornerEdges, faceSizes })
   setSharpFaces(state, true)
+  if (uvName) {
+    const uvs = coneUvs({
+      topIsPoint,
+      bottomIsPoint,
+      topHasCenter,
+      bottomHasCenter,
+      fillType,
+      circleSegments,
+      sideSegments,
+      fillSegments,
+      cornerCount: cornerVerts.length,
+    })
+    addUvMap(state, uvName, uvs)
+  }
   return state
 }
 
-export function createUvSphereMesh(label: string, radius: number, segments: number, rings: number) {
-  const deltaTheta = Math.PI / rings
-  const deltaPhi = (2 * Math.PI) / segments
+export function createUvSphereMesh(
+  label: string,
+  radius: number,
+  segments: number,
+  rings: number,
+  uvName?: string,
+) {
+  // float math exactly like calculate_sphere_vertex_data (ties in later algorithms depend on it).
+  const deltaTheta = f32(Math.PI / rings)
+  const deltaPhi = f32((2 * Math.PI) / segments)
   const vertCount = segments * (rings - 1) + 2
   const positions = new Float32Array(vertCount * 3)
   const cos: number[] = []
   const sin: number[] = []
   for (let s = 1; s <= segments; s += 1) {
-    cos[s] = Math.cos(f32(s * deltaPhi))
-    sin[s] = Math.sin(f32(s * deltaPhi))
+    cos[s] = f32(Math.cos(f32(s * deltaPhi)))
+    sin[s] = f32(Math.sin(f32(s * deltaPhi)))
   }
   positions[2] = radius
   let v = 1
   for (let ring = 1; ring < rings; ring += 1) {
     const theta = f32(ring * deltaTheta)
-    const sinTheta = Math.sin(theta)
-    const z = Math.cos(theta)
+    const sinTheta = f32(Math.sin(theta))
+    const z = f32(Math.cos(theta))
     for (let s = 1; s <= segments; s += 1) {
-      positions[v * 3] = sinTheta * cos[s] * radius
-      positions[v * 3 + 1] = sinTheta * sin[s] * radius
-      positions[v * 3 + 2] = z * radius
+      positions[v * 3] = f32(f32(sinTheta * cos[s]) * radius)
+      positions[v * 3 + 1] = f32(f32(sinTheta * sin[s]) * radius)
+      positions[v * 3 + 2] = f32(z * radius)
       v += 1
     }
   }
@@ -801,6 +823,7 @@ export function createUvSphereMesh(label: string, radius: number, segments: numb
   const sphere = buildMesh(label, { positions, edges, cornerVerts, cornerEdges, faceSizes })
   // mesh_primitive_uv_sphere.cc: bke::mesh_smooth_set(*mesh, false)
   setSharpFaces(sphere, true)
+  if (uvName) addUvMap(sphere, uvName, uvSphereUvs(segments, rings))
   return sphere
 }
 
@@ -868,61 +891,45 @@ const ICO_FACES = [
 
 /**
  * Icosphere: Blender's base icosahedron refined with (2^(s-1) - 1) edge cuts and grid
- * fill, every new vertex projected onto the sphere. Element counts and positions
- * match Blender; element order is canonical rather than BMesh's.
+ * fill, every new vertex projected onto the sphere. Element order follows BMesh
+ * (simulated in blender/icoSphereTopology.ts); positions are float-exact.
  */
-export function createIcoSphereMesh(label: string, radius: number, subdivisions: number) {
+export function createIcoSphereMesh(label: string, radius: number, subdivisions: number, uvName?: string) {
   const r = Math.abs(radius)
-  const div = r / 200
-  const n = subdivisions > 1 ? 1 << (subdivisions - 1) : 1
-  const positions: number[] = []
-  const lookup = new Map<string, number>()
-  const base = ICO_VERTS.map((v) => [v[0] * div, v[1] * div, v[2] * div] as Vec3)
-  base.forEach((p) => positions.push(...p))
-
-  const vertexFor = (face: number[], i: number, j: number): number => {
-    // Barycentric lattice point (i along a->b, j along a->c) with n divisions.
-    const k = n - i - j
-    if (i === 0 && j === 0) return face[0]
-    if (i === n) return face[1]
-    if (j === n) return face[2]
-    let key: string
-    if (j === 0) key = edgeLatticeKey(face[0], face[1], i, n)
-    else if (i === 0) key = edgeLatticeKey(face[0], face[2], j, n)
-    else if (k === 0) key = edgeLatticeKey(face[1], face[2], j, n)
-    else key = `f${face.join(",")}:${i}:${j}`
-    const existing = lookup.get(key)
-    if (existing !== undefined) return existing
-    const a = base[face[0]]
-    const b = base[face[1]]
-    const c = base[face[2]]
-    const p: Vec3 = [0, 1, 2].map((axis) => (a[axis] * k + b[axis] * i + c[axis] * j) / n) as Vec3
-    const len = Math.hypot(p[0], p[1], p[2]) || 1
-    const index = positions.length / 3
-    positions.push((p[0] / len) * r, (p[1] / len) * r, (p[2] / len) * r)
-    lookup.set(key, index)
-    return index
+  const exact = icoSpherePositioner(ICO_VERTS, ICO_FACES, r, subdivisions)
+  const topo = icoSphereTopology(subdivisions)
+  const vertCount = topo.vertFace.length
+  const positions = new Float32Array(vertCount * 3)
+  for (let v = 0; v < vertCount; v += 1) {
+    const p = v < 12 ? exact.corner(v) : exact.point(ICO_FACES[topo.vertFace[v]], topo.vertI[v], topo.vertJ[v])
+    positions[v * 3] = p[0]
+    positions[v * 3 + 1] = p[1]
+    positions[v * 3 + 2] = p[2]
   }
-
-  const cornerVerts: number[] = []
-  for (const face of ICO_FACES) {
-    for (let i = 0; i < n; i += 1) {
-      for (let j = 0; j < n - i; j += 1) {
-        cornerVerts.push(vertexFor(face, i, j), vertexFor(face, i + 1, j), vertexFor(face, i, j + 1))
-        if (j < n - i - 1) {
-          cornerVerts.push(vertexFor(face, i + 1, j), vertexFor(face, i + 1, j + 1), vertexFor(face, i, j + 1))
-        }
-      }
-    }
-  }
-  const faceCount = cornerVerts.length / 3
-  const state = buildMesh(label, { positions, cornerVerts, faceSizes: new Array(faceCount).fill(3) })
+  const state = buildMesh(label, {
+    positions,
+    edges: topo.edges,
+    cornerVerts: topo.cornerVerts,
+    cornerEdges: topo.cornerEdges,
+    faceSizes: topo.faceSizes,
+  })
   setSharpFaces(state, true)
+  if (uvName) {
+    // BMesh subdivision interpolates loop UVs linearly inside each base face.
+    const uvs = new Float32Array(topo.cornerVerts.length * 2)
+    let corner = 0
+    topo.faceSizes.forEach((size, face) => {
+      const base = topo.faceBase[face]
+      for (let k = 0; k < size; k += 1, corner += 1) {
+        const [i, j] = icoCoordIn(topo, topo.cornerVerts[corner], base)
+        const [u, v] = icoLatticeUv(base, i, j, topo.n)
+        uvs[corner * 2] = u
+        uvs[corner * 2 + 1] = v
+      }
+    })
+    addUvMap(state, uvName, uvs)
+  }
   return state
-}
-
-function edgeLatticeKey(a: number, b: number, step: number, n: number) {
-  return a < b ? `e${a},${b}:${step}` : `e${b},${a}:${n - step}`
 }
 
 // ---------------------------------------------------------------------------
@@ -934,13 +941,10 @@ export function setSharpFaces(state: GeoState, sharp: boolean) {
   attribute.data.fill(sharp ? 1 : 0)
 }
 
-function addUvMap(state: GeoState, uvOfCorner: (corner: number) => [number, number]) {
-  const attribute = ensureAttribute(state, "corner", "uv_map", "vec2")
-  for (let corner = 0; corner < state.domains.corner.count; corner += 1) {
-    const [u, v] = uvOfCorner(corner)
-    attribute.data[corner * 2] = u
-    attribute.data[corner * 2 + 1] = v
-  }
+/** Stores a primitive's "UV Map" output (interleaved float2 per corner) under `name`. */
+function addUvMap(state: GeoState, name: string, uvs: Float32Array) {
+  const attribute = ensureAttribute(state, "corner", name, "vec2")
+  attribute.data.set(uvs.subarray(0, state.domains.corner.count * 2))
 }
 
 // ---------------------------------------------------------------------------

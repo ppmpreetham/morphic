@@ -921,18 +921,39 @@ export function meshFaceIsPlanar(state: GeoState, faceIndex: number, threshold: 
     return true
   }
 
-  const normal = meshFaceNormal(state, faceIndex)
+  // Blender's face normal (mesh.face_normals()): diagonals for quads, Newell for n-gons.
+  const corners = points.map((pointIndex) => readAttributeValue(positions, pointIndex) as Vec3)
+  let nx = 0
+  let ny = 0
+  let nz = 0
+  if (corners.length === 4) {
+    const [a, b, c, d] = corners
+    const d1 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]
+    const d2 = [d[0] - b[0], d[1] - b[1], d[2] - b[2]]
+    nx = d1[1] * d2[2] - d1[2] * d2[1]
+    ny = d1[2] * d2[0] - d1[0] * d2[2]
+    nz = d1[0] * d2[1] - d1[1] * d2[0]
+  } else {
+    let prev = corners[corners.length - 1]
+    for (const cur of corners) {
+      nx += (prev[1] - cur[1]) * (prev[2] + cur[2])
+      ny += (prev[2] - cur[2]) * (prev[0] + cur[0])
+      nz += (prev[0] - cur[0]) * (prev[1] + cur[1])
+      prev = cur
+    }
+  }
+  const length = Math.hypot(nx, ny, nz)
+  const normal: Vec3 = length > 0 ? [nx / length, ny / length, nz / length] : [0, 0, 0]
   let min = Infinity
   let max = -Infinity
 
-  for (const pointIndex of points) {
-    const position = readAttributeValue(positions, pointIndex) as Vec3
-    const dot = normal[0] * position[0] + normal[1] * position[1] + normal[2] * position[2]
+  for (const position of corners) {
+    const dot = Math.fround(normal[0] * position[0] + normal[1] * position[1] + normal[2] * position[2])
     min = Math.min(min, dot)
     max = Math.max(max, dot)
   }
 
-  return max - min < Math.max(0, threshold) / 2
+  return Math.fround(max - min) < Math.fround(threshold) / 2
 }
 
 export function meshFaceIsSmooth(state: GeoState, faceIndex: number) {

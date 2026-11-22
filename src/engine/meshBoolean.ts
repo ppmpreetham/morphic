@@ -1,33 +1,27 @@
 /**
  * Mesh Boolean (GeometryNodeMeshBoolean) geometry kernel.
  *
- * Ported in spirit from Blender 5.1:
- *  - nodes/geometry/nodes/node_geo_boolean.cc (operand handling, solver dispatch)
- *  - geometry/intern/mesh_boolean.cc (`mesh_boolean_mesh_arr`, `mesh_boolean_float`)
- *  - blenlib/intern/mesh_boolean.cc (EXACT: winding-number classification,
- *    `merge_tris_for_face` / `do_dissolve` / `find_dissolve_verts`)
- *  - bmesh/tools/bmesh_intersect.cc + bmesh/intern/bmesh_polygon_edgenet.cc (FLOAT:
- *    tessellation-edge intersection verts, island connection, post-boolean vert dissolve)
+ * Solvers (Blender 5.1, geometry/intern/mesh_boolean.cc):
+ *  - EXACT: a port of Blender's mesh arrangements boolean with exact rational arithmetic
+ *    (blender/meshBooleanExact.ts, meshIntersect.ts, delaunay2d.ts). Shape, element order
+ *    and provenance (for attributes) match Blender.
+ *  - FLOAT and MANIFOLD: the approximate kernel in this file. Each input face is cut by its
+ *    intersection segments into a planar arrangement and every region is classified with
+ *    generalized winding numbers. FLOAT reproduces bmesh_intersect's artifacts (segments split
+ *    where they cross tessellation diagonals, hole bridges from
+ *    `BM_face_split_edgenet_connect_islands`, post-boolean dissolve of diagonal verts); its
+ *    element order is approximate (Blender's comes from BMesh mempool internals, and its edge
+ *    order is not even deterministic). MANIFOLD gives the manifold topology, but not the
+ *    Manifold library's triangulation / element order.
  *
- * Blender's EXACT solver triangulates, intersects with exact arithmetic and merges the
- * surviving triangles of each input face back into n-gons. Here the same result is
- * computed directly per input face: each face is cut by its intersection segments into a
- * planar arrangement, every arrangement region is classified with generalized winding
- * numbers, and regions with holes are triangulated and re-merged with Blender's greedy
- * edge-dissolve rules (so a face with a hole is split exactly like `do_dissolve` does).
- *
- * The FLOAT solver additionally reproduces bmesh_intersect's artifacts: intersection
- * segments are split where they cross the (beauty) tessellation diagonals of either face,
- * holes are connected to the face boundary with `BM_face_split_edgenet_connect_islands`,
- * and the extra diagonal verts are only dissolved when they end up with exactly two edges.
- * The MANIFOLD solver produces the same topology as EXACT for manifold input and uses the
- * EXACT path (element order differs from Blender's Manifold library).
- *
- * Coplanar overlapping faces between operands are not handled (Blender's EXACT solver
- * handles them; FLOAT does not either).
+ * Attribute propagation for all solvers lives in meshBooleanAttributes.ts.
  */
 import { ShapeUtils, Vector2 } from "three"
-import { buildMesh } from "./mesh"
+import { cloneGeoState } from "./geo"
+import { instanceTransforms, splitGeometry } from "./componentOps"
+import { buildMesh, transformGeometryInPlace } from "./mesh"
+import { buildBooleanOutput, joinOperands, type BooleanProvenance, type JoinedOperands } from "./meshBooleanAttributes"
+import { exactBoolean, type ExactOperand } from "./blender/meshBooleanExact"
 import { facesOf, positionsOf } from "./meshOps"
 import type { GeoState, Vec3 } from "./types"
 
@@ -36,11 +30,16 @@ export type BooleanSolver = "EXACT" | "FLOAT" | "MANIFOLD"
 export interface BooleanOptions {
   selfIntersection?: boolean
   holeTolerant?: boolean
+  /** Edge attribute receiving the "Intersecting Edges" selection. */
+  isectName?: string
 }
 
 interface MeshData {
   positions: Vec3[]
   faces: number[][]
+  /** Edge (local index) of each face side (corner i -> i + 1). */
+  faceEdges: number[][]
+  edgeCount: number
 }
 
 const f32 = Math.fround
@@ -193,6 +192,8 @@ interface BFace {
   index: number
   mesh: number
   verts: number[]
+  /** Joined input edge of each side (corner i -> i + 1). */
+  edges: number[]
   n: Vec3
   d: number
   /** Tessellation triangles (vertex ids), FLOAT beauty tessellation or a fan. */
@@ -256,6 +257,7 @@ class BooleanState {
 
     // EXACT merges input vertices with identical coordinates (IMeshArena::add_or_find_vert).
     const exactLookup = new Map<string, number>()
+    let edgeOffset = 0
     meshes.forEach((mesh, meshIndex) => {
       const local: number[] = []
       mesh.positions.forEach((p, i) => {
@@ -271,10 +273,11 @@ class BooleanState {
         exactLookup.set(key, id)
         local.push(id)
       })
-      for (const faceVerts of mesh.faces) {
+      mesh.faces.forEach((faceVerts, fi) => {
         const verts = faceVerts.map((v) => local[v])
-        this.addFace(meshIndex, verts)
-      }
+        this.addFace(meshIndex, verts, (mesh.faceEdges[fi] ?? []).map((e) => e + edgeOffset))
+      })
+      edgeOffset += mesh.edgeCount
     })
     for (const face of this.faces) {
       for (let i = 0; i < face.verts.length; i += 1) {
@@ -327,7 +330,7 @@ class BooleanState {
     return best
   }
 
-  private addFace(mesh: number, verts: number[]) {
+  private addFace(mesh: number, verts: number[], edges: number[]) {
     const pts = verts.map((v) => this.co(v))
     const n = newellNormal(pts)
     const centroid: Vec3 = [0, 0, 0]
@@ -344,6 +347,7 @@ class BooleanState {
       index: this.faces.length,
       mesh,
       verts,
+      edges,
       n,
       d: dot(n, centroid),
       tris: [],
@@ -625,6 +629,30 @@ class BooleanState {
     if (s * len <= this.tol || (1 - s) * len <= this.tol) return -1
     if (Math.abs(px[0] * ab[1] - px[1] * ab[0]) / len > this.tol) return -1
     return s
+  }
+
+  /** Is point `p` on the closed segment (a, b) (within tolerance)? */
+  onClosedSegment(p: Vec3, a: number, b: number) {
+    const pa = this.co(a)
+    const ab = sub(this.co(b), pa)
+    const len2 = dot(ab, ab)
+    if (len2 === 0) return false
+    const s = dot(sub(p, pa), ab) / len2
+    const len = Math.sqrt(len2)
+    if (s * len < -this.tol || (s - 1) * len > this.tol) return false
+    return length(sub(p, addScaled(pa, ab, s))) <= this.tol
+  }
+
+  /** Is vertex `id` on the infinite line through a and b (within tolerance)? */
+  onLine(id: number, a: number, b: number) {
+    if (id === a || id === b) return true
+    const pa = this.co(a)
+    const ab = sub(this.co(b), pa)
+    const len2 = dot(ab, ab)
+    if (len2 === 0) return false
+    const x = this.co(id)
+    const s = dot(sub(x, pa), ab) / len2
+    return length(sub(x, addScaled(pa, ab, s))) <= this.tol
   }
 
   onSegmentParam(id: number, a: number, b: number) {
@@ -1322,12 +1350,46 @@ function applyBoolOp(op: BooleanOperation, winding: number[]) {
 // Solver driver
 // ---------------------------------------------------------------------------
 
-function meshDataOf(mesh: GeoState): MeshData | null {
+function meshDataOf(mesh: GeoState, flip = false): MeshData | null {
   if (mesh.kind !== "mesh" || !mesh.topology) return null
-  return { positions: positionsOf(mesh), faces: facesOf(mesh) }
+  const topo = mesh.topology
+  const faceCount = mesh.domains.face.count
+  const faceEdges: number[][] = []
+  for (let f = 0; f < faceCount; f += 1) {
+    const s = topo.faceOffsets[f]
+    const e = f + 1 < faceCount ? topo.faceOffsets[f + 1] : topo.cornerPointIndices.length
+    const list: number[] = []
+    for (let c = s; c < e; c += 1) list.push(topo.cornerEdgeIndices ? topo.cornerEdgeIndices[c] : -1)
+    faceEdges.push(list)
+  }
+  let faces = facesOf(mesh)
+  if (flip) {
+    // meshes_to_imesh: face_vert[flen - i - 1] = v_i, with the side edges following along.
+    faces = faces.map((f) => f.slice().reverse())
+    for (let f = 0; f < faceEdges.length; f += 1) {
+      const e = faceEdges[f]
+      const n = e.length
+      const flipped = new Array<number>(n)
+      for (let i = 0; i < n; i += 1) flipped[i < n - 1 ? n - i - 2 : n - 1] = e[i]
+      faceEdges[f] = flipped
+    }
+  }
+  return { positions: positionsOf(mesh), faces, faceEdges, edgeCount: mesh.domains.edge.count }
 }
 
-function runBoolean(meshes: MeshData[], op: BooleanOperation, solver: BooleanSolver, useSelf: boolean): MeshData {
+interface OutFace {
+  verts: number[]
+  /** Input face (BFace index == joined face index) the output face came from. */
+  src: number
+}
+
+interface KernelOutput {
+  state: BooleanState
+  faces: OutFace[]
+  floatMode: boolean
+}
+
+function runBoolean(meshes: MeshData[], op: BooleanOperation, solver: BooleanSolver, useSelf: boolean): KernelOutput {
   const floatMode = solver === "FLOAT"
   const state = new BooleanState(meshes, floatMode, solver !== "MANIFOLD")
   const faces = state.faces
@@ -1442,7 +1504,7 @@ function runBoolean(meshes: MeshData[], op: BooleanOperation, solver: BooleanSol
 
   if (!floatMode) {
     // EXACT: faces in input face order; regions with holes are split by merging triangles.
-    const outFaces: number[][] = []
+    const outFaces: OutFace[] = []
     results.forEach((res, fi) => {
       const project = (id: number): [number, number] => {
         const c = state.co(id)
@@ -1451,7 +1513,7 @@ function runBoolean(meshes: MeshData[], op: BooleanOperation, solver: BooleanSol
       const kept = classified[fi].filter((c) => c.keep)
       if (kept.length === 1 && kept[0].region.original) {
         // Unchanged input face (the "quad recovery" case keeps the original corner order).
-        outFaces.push(kept[0].flip ? flipLoop(kept[0].region.outer) : kept[0].region.outer)
+        outFaces.push({ verts: kept[0].flip ? flipLoop(kept[0].region.outer) : kept[0].region.outer, src: fi })
         return
       }
       // merge_tris_for_face: triangulate the surviving pieces and greedily dissolve every
@@ -1470,18 +1532,19 @@ function runBoolean(meshes: MeshData[], op: BooleanOperation, solver: BooleanSol
         }
         if (tris.length === 0) continue
         for (const poly of mergeTriangles(tris, res.constrained, (id) => state.co(id))) {
-          outFaces.push(flip ? flipLoop(poly) : poly)
+          outFaces.push({ verts: flip ? flipLoop(poly) : poly, src: fi })
         }
       }
     })
     dissolveExactVerts(outFaces, state)
-    return assemble(outFaces, state, false)
+    return { state, faces: outFaces, floatMode: false }
   }
 
   // FLOAT: original face slots first, extra regions appended.
   interface FloatFace {
     verts: number[]
     keep: boolean
+    src: number
   }
   const slotFaces: FloatFace[] = []
   const extraFaces: FloatFace[] = []
@@ -1501,7 +1564,7 @@ function runBoolean(meshes: MeshData[], op: BooleanOperation, solver: BooleanSol
         loops = mergeTriangles(tris, constrained, (id) => state.co(id))
       }
       loops.forEach((loop, li) => {
-        const ff = { verts: flip ? flipLoop(loop) : loop, keep }
+        const ff = { verts: flip ? flipLoop(loop) : loop, keep, src: fi }
         if (ri === res.firstRegion && li === 0) slotFaces.push(ff)
         else extraFaces.push(ff)
       })
@@ -1524,18 +1587,14 @@ function runBoolean(meshes: MeshData[], op: BooleanOperation, solver: BooleanSol
     if (using.some((f) => f.verts.length === 3)) continue
     for (const f of using) f.verts = f.verts.filter((v) => v !== id)
   }
-  return assemble(
-    all.filter((f) => f.keep).map((f) => f.verts),
-    state,
-    true,
-  )
+  return { state, faces: all.filter((f) => f.keep).map((f) => ({ verts: f.verts, src: f.src })), floatMode: true }
 }
 
 /** `find_dissolve_verts` + `dissolve_verts` (blenlib/intern/mesh_boolean.cc). */
-function dissolveExactVerts(faces: number[][], state: BooleanState) {
+function dissolveExactVerts(faces: OutFace[], state: BooleanState) {
   const neighbors = new Map<number, [number, number]>()
   const blocked = new Set<number>()
-  for (const face of faces) {
+  for (const { verts: face } of faces) {
     for (let i = 0; i < face.length; i += 1) {
       const v = face[i]
       if (state.verts[v].orig >= 0 || blocked.has(v)) continue
@@ -1557,75 +1616,246 @@ function dissolveExactVerts(faces: number[][], state: BooleanState) {
     if (Math.abs(dot(d1, d2) - 1) < 1e-4) dissolve.add(v)
   }
   if (dissolve.size === 0) return
-  for (let i = 0; i < faces.length; i += 1) faces[i] = faces[i].filter((v) => !dissolve.has(v))
-  for (let i = faces.length - 1; i >= 0; i -= 1) if (faces[i].length < 3) faces.splice(i, 1)
+  for (const face of faces) face.verts = face.verts.filter((v) => !dissolve.has(v))
+  for (let i = faces.length - 1; i >= 0; i -= 1) if (faces[i].verts.length < 3) faces.splice(i, 1)
 }
 
-function assemble(faces: number[][], state: BooleanState, floatMode: boolean): MeshData {
+/** Output vertex order. */
+function vertexOrder(faces: OutFace[], state: BooleanState, floatMode: boolean): number[] {
   const used: number[] = []
   const seen = new Set<number>()
   for (const face of faces) {
-    for (const v of face) {
+    for (const v of face.verts) {
       if (!seen.has(v)) {
         seen.add(v)
         used.push(v)
       }
     }
   }
-  let order: number[]
   if (floatMode) {
     // BMesh order: input verts (in operand order), then new verts in creation order.
-    order = used.slice().sort((a, b) => a - b)
-  } else {
-    // IMesh::populate_vert: original verts sorted by their index in the input mesh
-    // (stable w.r.t. first use), then new verts by creation.
-    const firstUse = new Map(used.map((v, i) => [v, i]))
-    order = used.slice().sort((a, b) => {
-      const va = state.verts[a]
-      const vb = state.verts[b]
-      if (va.orig >= 0 && vb.orig >= 0) return va.orig - vb.orig || firstUse.get(a)! - firstUse.get(b)!
-      if (va.orig >= 0) return -1
-      if (vb.orig >= 0) return 1
-      return a - b
-    })
+    return used.slice().sort((a, b) => a - b)
   }
-  const remap = new Map(order.map((v, i) => [v, i]))
-  return {
-    positions: order.map((v) => state.co(v)),
-    faces: faces.map((f) => f.map((v) => remap.get(v)!)),
-  }
-}
-
-function toGeoState(data: MeshData): GeoState {
-  const positions = new Float32Array(data.positions.length * 3)
-  data.positions.forEach((p, i) => positions.set(p, i * 3))
-  return buildMesh("Mesh Boolean", {
-    positions,
-    faceSizes: data.faces.map((f) => f.length),
-    cornerVerts: data.faces.flat(),
+  // IMesh::populate_vert: original verts sorted by `orig` (their index local to the input
+  // mesh, stable w.r.t. first use), then new verts by creation (`Vert::id`).
+  const firstUse = new Map(used.map((v, i) => [v, i]))
+  return used.slice().sort((a, b) => {
+    const va = state.verts[a]
+    const vb = state.verts[b]
+    if (va.orig >= 0 && vb.orig >= 0) return va.orig - vb.orig || firstUse.get(a)! - firstUse.get(b)!
+    if (va.orig >= 0) return -1
+    if (vb.orig >= 0) return 1
+    return a - b
   })
 }
 
+/** Output geometry plus where every element came from (see meshBooleanAttributes.ts). */
+function provenanceOf(out: KernelOutput, vertStart: number[]): BooleanProvenance {
+  const { state, faces, floatMode } = out
+  const order = vertexOrder(faces, state, floatMode)
+  const remap = new Map(order.map((v, i) => [v, i]))
+  const onClosed = (id: number, a: number, b: number) => id === a || id === b || state.onSegmentParam(id, a, b) >= 0
+  const faceEdgeSrc: number[][] = []
+  const faceIsect: boolean[][] = []
+  for (const face of faces) {
+    const src = state.faces[face.src]
+    const n = face.verts.length
+    const sides: number[] = []
+    const isect: boolean[] = []
+    for (let i = 0; i < n; i += 1) {
+      const u = face.verts[i]
+      const v = face.verts[(i + 1) % n]
+      let edge = -1
+      for (let k = 0; k < src.verts.length; k += 1) {
+        const a = src.verts[k]
+        const b = src.verts[(k + 1) % src.verts.length]
+        if (onClosed(u, a, b) && onClosed(v, a, b)) {
+          edge = src.edges[k] ?? -1
+          break
+        }
+      }
+      sides.push(edge)
+      // Segments may have been cut at verts that were dissolved again, so test the midpoint.
+      const mid = lerp(state.co(u), state.co(v), 0.5)
+      isect.push(state.faceSegs[src.index].some(([a, b]) => state.onClosedSegment(mid, a, b) && state.onLine(u, a, b) && state.onLine(v, a, b)))
+    }
+    faceEdgeSrc.push(sides)
+    faceIsect.push(isect)
+  }
+  return {
+    positions: order.map((v) => state.co(v)),
+    faces: faces.map((f) => f.verts.map((v) => remap.get(v)!)),
+    faceSrc: faces.map((f) => f.src),
+    vertSrc: order.map((v) => (state.verts[v].orig >= 0 ? vertStart[state.verts[v].mesh] + state.verts[v].orig : -1)),
+    vertOrigLocal: order.map((v) => state.verts[v].orig),
+    faceEdgeSrc,
+    faceIsect,
+    faceNetted: faces.map((f) => floatMode && state.faceSegs[f.src].length > 0),
+    edgeSplits: floatMode ? edgeSplitsOf(state, vertStart, remap) : undefined,
+  }
+}
+
 /**
- * Mesh Boolean. For DIFFERENCE `meshes[0]` is "Mesh 1" and the rest come from "Mesh 2";
- * for UNION / INTERSECT all meshes come from the "Mesh 2" multi-input in order.
+ * FLOAT: verts inserted into every split input edge, keyed by the joined vertex pair
+ * "v1,v2" (ascending), sorted along the edge from the lower joined vertex.
+ */
+function edgeSplitsOf(state: BooleanState, vertStart: number[], remap: Map<number, number>) {
+  const joinedOf = (id: number) => {
+    const v = state.verts[id]
+    return v.orig >= 0 ? vertStart[v.mesh] + v.orig : -1
+  }
+  const result = new Map<string, { vert: number; co: Vec3 }[]>()
+  for (const [key, ids] of state.edgeSplits) {
+    const [a, b] = key.split(",").map(Number)
+    const ja = joinedOf(a)
+    const jb = joinedOf(b)
+    if (ja < 0 || jb < 0) continue
+    const [lo, hi] = ja < jb ? [a, b] : [b, a]
+    const base = state.co(lo)
+    const dir = sub(state.co(hi), base)
+    const sorted = [...ids].map((id) => ({ id, t: dot(sub(state.co(id), base), dir) })).sort((x, y) => x.t - y.t)
+    result.set(`${Math.min(ja, jb)},${Math.max(ja, jb)}`, sorted.map(({ id }) => ({ vert: remap.get(id) ?? -1, co: state.co(id) })))
+  }
+  return result
+}
+
+/** EXACT solver through the port of Blender's mesh arrangements boolean. */
+function exactProvenance(
+  meshes: GeoState[],
+  flips: boolean[],
+  joined: JoinedOperands,
+  operation: BooleanOperation,
+  useSelf: boolean,
+  holeTolerant: boolean,
+): BooleanProvenance {
+  const operands: ExactOperand[] = meshes.map((mesh, mi) => {
+    const data = meshDataOf(mesh)!
+    return {
+      positions: data.positions.map((p) => [p[0], p[1], p[2]] as [number, number, number]),
+      faces: data.faces,
+      faceEdges: data.faceEdges.map((edges) => edges.map((e) => e + joined.edgeStart[mi])),
+      flip: flips[mi],
+    }
+  })
+  const result = exactBoolean(operands, operation, useSelf, holeTolerant)
+  const index = new Map(result.verts.map((v, i) => [v, i]))
+  return {
+    positions: result.verts.map((v) => [v.co[0], v.co[1], v.co[2]] as Vec3),
+    faces: result.faces.map((f) => f.vert.map((v) => index.get(v)!)),
+    faceSrc: result.faces.map((f) => f.orig),
+    vertSrc: result.verts.map((v) => (v.orig >= 0 && v.mesh >= 0 ? joined.vertStart[v.mesh] + v.orig : -1)),
+    vertOrigLocal: result.verts.map((v) => v.orig),
+    faceEdgeSrc: result.faces.map((f) => f.edgeOrig.slice()),
+    faceIsect: result.faces.map((f) => f.isIntersect.slice()),
+  }
+}
+
+function usableMesh(mesh: GeoState) {
+  return mesh.kind === "mesh" && Boolean(mesh.topology)
+}
+
+/** One FLOAT boolean between two operands (BM_mesh_intersect on their concatenation). */
+function floatPair(a: GeoState, b: GeoState, operation: BooleanOperation, flipB: boolean): GeoState {
+  const joined = joinOperands([a, b], "raw")
+  const out = runBoolean([meshDataOf(a)!, meshDataOf(b, flipB)!], operation, "FLOAT", false)
+  return buildBooleanOutput(joined, provenanceOf(out, joined.vertStart), "FLOAT")
+}
+
+/**
+ * Mesh Boolean (geometry::boolean::mesh_boolean). `operands` are the meshes in solver order
+ * (for DIFFERENCE the first one is "Mesh 1"), already transformed into the target space.
+ * The "Intersecting Edges" selection is stored as the edge attribute `isectName` (EXACT and
+ * MANIFOLD only).
  */
 export function meshBoolean(
-  meshes: GeoState[],
+  inputs: BooleanOperand[],
   operation: BooleanOperation,
   solver: BooleanSolver,
   options: BooleanOptions = {},
 ): GeoState {
-  const data = meshes.map(meshDataOf).filter((m): m is MeshData => m !== null)
-  if (data.length === 0) return toGeoState({ positions: [], faces: [] })
+  const usable = inputs.filter((op) => usableMesh(op.mesh))
+  const { meshes, flips } = prepareOperands(usable, solver)
+  if (meshes.length === 0) return buildMesh("Mesh Boolean", { positions: [], faceSizes: [], cornerVerts: [] })
   if (solver === "FLOAT") {
     // mesh_boolean_float: a single operand is returned unchanged; more than two are
     // processed pairwise, feeding each result in as the next first operand.
-    if (data.length === 1) return toGeoState(data[0])
-    let current = data[0]
-    for (let i = 1; i < data.length; i += 1) current = runBoolean([current, data[i]], operation, "FLOAT", false)
-    return toGeoState(current)
+    if (meshes.length === 1) return cloneGeoState(meshes[0])
+    let current = meshes[0]
+    for (let i = 1; i < meshes.length; i += 1) current = floatPair(current, meshes[i], operation, flips[i])
+    return current
   }
+  const joined = joinOperands(meshes, "realize")
   const useSelf = solver === "EXACT" && Boolean(options.selfIntersection)
-  return toGeoState(runBoolean(data, operation, solver, useSelf))
+  if (solver === "EXACT") {
+    return buildBooleanOutput(
+      joined,
+      exactProvenance(meshes, flips, joined, operation, useSelf, Boolean(options.holeTolerant)),
+      solver,
+      options.isectName,
+    )
+  }
+  const out = runBoolean(
+    meshes.map((m, i) => meshDataOf(m, flips[i])!),
+    operation,
+    solver,
+    useSelf,
+  )
+  return buildBooleanOutput(joined, provenanceOf(out, joined.vertStart), solver, options.isectName)
+}
+
+// ---------------------------------------------------------------------------
+// Operand collection (node_geo_boolean.cc)
+// ---------------------------------------------------------------------------
+
+/** A boolean operand: a mesh and the transform of the instance it came from. */
+export interface BooleanOperand {
+  mesh: GeoState
+  transform?: ArrayLike<number>
+}
+
+/**
+ * Operands of one geometry of the "Mesh 2" multi-input: its mesh component, then the mesh of
+ * every top-level instance (each instance is a separate operand with its transform).
+ */
+export function mesh2Operands(geometry: GeoState): BooleanOperand[] {
+  const set = splitGeometry(geometry)
+  const operands: BooleanOperand[] = []
+  if (set.mesh) operands.push({ mesh: set.mesh })
+  if (set.instances) {
+    const transforms = instanceTransforms(set.instances)
+    const handles = set.instances.domains.instance.attributes.reference_index
+    for (let i = 0; i < set.instances.domains.instance.count; i += 1) {
+      const reference = set.instances.references[Number(handles?.data[i] ?? 0)]
+      if (!reference) continue
+      const mesh = splitGeometry(reference.geometry).mesh
+      if (mesh) operands.push({ mesh, transform: Array.from(transforms.subarray(i * 16, i * 16 + 16)) })
+    }
+  }
+  return operands
+}
+
+/** clean_transform (geometry/intern/mesh_boolean.cc): snap entries near 0 / +-1. */
+function cleanTransform(m: ArrayLike<number>): number[] {
+  const fuzz = 1e-6
+  return Array.from(m, (f) => (Math.abs(f) <= fuzz ? 0 : Math.abs(f - 1) <= fuzz ? 1 : Math.abs(f + 1) <= fuzz ? -1 : f))
+}
+
+function isNegative(m: ArrayLike<number> | undefined) {
+  if (!m) return false
+  const det =
+    m[0] * (m[5] * m[10] - m[9] * m[6]) - m[4] * (m[1] * m[10] - m[9] * m[2]) + m[8] * (m[1] * m[6] - m[5] * m[2])
+  return det < 0
+}
+
+/** Applies each operand's transform; returns the meshes and which need their faces flipped. */
+export function prepareOperands(operands: BooleanOperand[], solver: BooleanSolver) {
+  const meshes = operands.map(({ mesh, transform }) => {
+    if (!transform) return mesh
+    const copy = cloneGeoState(mesh)
+    transformGeometryInPlace(copy, solver === "EXACT" ? cleanTransform(transform) : transform)
+    return copy
+  })
+  const negative0 = isNegative(operands[0]?.transform)
+  const flips = operands.map(({ transform }) => isNegative(transform) !== negative0)
+  return { meshes, flips }
 }

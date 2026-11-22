@@ -201,6 +201,8 @@ export function encodeValue(type: AttrDataType, value: FieldScalar, sourceKind?:
     }
     case "QUATERNION": {
       void sourceKind
+      // Rotation sockets carry Blender's exact quaternion (w, x, y, z); Euler values are converted.
+      if (Array.isArray(value) && (value as readonly number[]).length === 4) return (value as readonly number[]).map(Number)
       return eulerToQuat(vec(value))
     }
     case "FLOAT4X4":

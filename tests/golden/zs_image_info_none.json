@@ -13,7 +13,8 @@
      "in_out": "OUTPUT",
      "socket_type": "NodeSocketGeometry",
      "default_input": "VALUE",
-     "hide_value": false
+     "hide_value": false,
+     "description": ""
     },
     {
      "name": "Geometry",
@@ -21,7 +22,8 @@
      "in_out": "INPUT",
      "socket_type": "NodeSocketGeometry",
      "default_input": "VALUE",
-     "hide_value": false
+     "hide_value": false,
+     "description": ""
     }
    ],
    "nodes": [
@@ -504,48 +506,9 @@
        0.0,
        0.0
       ]
-     },
-     "zs_coll": {
-      "name": "zs_coll",
-      "objects": [],
-      "children": [],
-      "instance_offset": [
-       0.5,
-       0.0,
-       0.0
-      ]
-     },
-     "zs_coll_reset": {
-      "name": "zs_coll_reset",
-      "objects": [],
-      "children": [],
-      "instance_offset": [
-       0.0,
-       0.0,
-       0.0
-      ]
-     },
-     "zs_coll_sep": {
-      "name": "zs_coll_sep",
-      "objects": [],
-      "children": [],
-      "instance_offset": [
-       0.0,
-       0.0,
-       0.0
-      ]
-     },
-     "zs_coll_sepr": {
-      "name": "zs_coll_sepr",
-      "objects": [],
-      "children": [],
-      "instance_offset": [
-       0.0,
-       0.0,
-       0.0
-      ]
      }
-    }
+    },
+    "images": {}
    }
   }
  ],
